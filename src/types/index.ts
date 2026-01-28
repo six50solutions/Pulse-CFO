@@ -1,0 +1,85 @@
+export type Industry = 
+  | 'retail'
+  | 'saas'
+  | 'professional_services'
+  | 'restaurant'
+  | 'trades'
+  | 'real_estate';
+
+export type BusinessModel = 'b2b' | 'b2c' | 'both';
+
+export type RevenueRange = 
+  | 'under_100k'
+  | '100k_500k'
+  | '500k_1m'
+  | '1m_5m'
+  | '5m_10m'
+  | '10m_plus';
+
+export type EmployeeRange = 
+  | '1_5'
+  | '6_15'
+  | '16_50'
+  | '51_100'
+  | '100_plus';
+
+export interface BusinessProfile {
+  industry: Industry;
+  businessModel: BusinessModel;
+  revenueRange: RevenueRange;
+  employeeCount: EmployeeRange;
+  companyName: string;
+}
+
+export interface KPI {
+  id: string;
+  name: string;
+  value: number;
+  unit: 'currency' | 'percentage' | 'number' | 'months' | 'ratio';
+  trend: 'up' | 'down' | 'stable';
+  trendValue: number;
+  benchmark: {
+    p25: number;
+    p50: number;
+    p75: number;
+  };
+  status: 'success' | 'warning' | 'danger';
+  description: string;
+}
+
+export interface AIInsight {
+  id: string;
+  type: 'risk' | 'opportunity' | 'recommendation';
+  severity: 'high' | 'medium' | 'low';
+  title: string;
+  description: string;
+  impact: string;
+  action?: string;
+  timeframe?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+}
+
+export interface ReadinessScore {
+  name: string;
+  score: number;
+  factors: { name: string; value: number; weight: number }[];
+  recommendation: string;
+}
+
+export interface ScenarioInput {
+  revenueChange: number;
+  headcountChange: number;
+  pricingChange: number;
+  marketingSpendChange: number;
+}
+
+export interface FinancialData {
+  monthlyRevenue: number;
+  monthlyExpenses: number;
+  cashBalance: number;
+  payroll: number;
+  inventory: number;
+  customers: number;
+  mrr?: number;
+  churn?: number;
+}

@@ -1,14 +1,16 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from 'react';
+import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
+import { Dashboard } from '@/components/dashboard/Dashboard';
+import { BusinessProfile } from '@/types';
 
 const Index = () => {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
-    </div>
-  );
+  const [profile, setProfile] = useState<BusinessProfile | null>(null);
+
+  if (!profile) {
+    return <OnboardingWizard onComplete={setProfile} />;
+  }
+
+  return <Dashboard profile={profile} />;
 };
 
 export default Index;
