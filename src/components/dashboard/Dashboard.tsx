@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BusinessProfile } from '@/types';
 import { 
   mockFinancialData, 
   getUniversalKPIs, 
   getIndustryKPIs, 
-  mockAIInsights, 
   mockReadinessScores,
   industryLabels 
 } from '@/lib/mockData';
@@ -15,6 +14,7 @@ import { KPICard } from './KPICard';
 import { AIInsightsPanel } from './AIInsightsPanel';
 import { HealthGauge } from './HealthGauge';
 import { ScenarioSimulator } from './ScenarioSimulator';
+import { useAIInsights } from '@/hooks/useAIInsights';
 import { LayoutGrid, Gauge, Brain, Calculator } from 'lucide-react';
 
 interface DashboardProps {
@@ -26,6 +26,18 @@ export function Dashboard({ profile }: DashboardProps) {
   
   const universalKPIs = getUniversalKPIs(mockFinancialData);
   const industryKPIs = getIndustryKPIs(profile.industry, mockFinancialData);
+
+  const { insights, isLoading, generateInsights } = useAIInsights({
+    profile,
+    financialData: mockFinancialData,
+    universalKPIs,
+    industryKPIs,
+  });
+
+  // Auto-generate insights on first load
+  useEffect(() => {
+    generateInsights();
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -91,17 +103,28 @@ export function Dashboard({ profile }: DashboardProps) {
             
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
-                <AIInsightsPanel insights={mockAIInsights.filter(i => i.type === 'recommendation')} />
+                <AIInsightsPanel 
+                  insights={insights.filter(i => i.type === 'recommendation')} 
+                  isLoading={isLoading}
+                />
               </div>
               <div>
-                <AIInsightsPanel insights={mockAIInsights.filter(i => i.type === 'risk')} />
+                <AIInsightsPanel 
+                  insights={insights.filter(i => i.type === 'risk')} 
+                  isLoading={isLoading}
+                />
               </div>
             </div>
           </TabsContent>
 
           <TabsContent value="insights">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <AIInsightsPanel insights={mockAIInsights} />
+              <AIInsightsPanel 
+                insights={insights} 
+                isLoading={isLoading}
+                onRefresh={generateInsights}
+                showRefreshButton
+              />
               <div className="space-y-6">
                 {mockReadinessScores.map((score, index) => (
                   <HealthGauge key={score.name} score={score} delay={index * 100} />
