@@ -19,9 +19,11 @@ import { LayoutGrid, Gauge, Brain, Calculator } from 'lucide-react';
 
 interface DashboardProps {
   profile: BusinessProfile;
+  onSignOut?: () => Promise<void>;
+  userEmail?: string;
 }
 
-export function Dashboard({ profile }: DashboardProps) {
+export function Dashboard({ profile, onSignOut, userEmail }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('overview');
   
   const universalKPIs = getUniversalKPIs(mockFinancialData);
@@ -41,7 +43,7 @@ export function Dashboard({ profile }: DashboardProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader profile={profile} />
+      <DashboardHeader profile={profile} onSignOut={onSignOut} userEmail={userEmail} />
       
       <main className="container mx-auto px-6 py-8">
         <ExecutiveSummary data={mockFinancialData} />

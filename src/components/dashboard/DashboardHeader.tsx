@@ -1,13 +1,31 @@
-import { Sparkles, Bell, Settings, FileText } from 'lucide-react';
+import { Sparkles, Bell, Settings, FileText, LogOut, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BusinessProfile, Industry } from '@/types';
+import { BusinessProfile } from '@/types';
 import { industryLabels } from '@/lib/mockData';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { toast } from 'sonner';
 
 interface DashboardHeaderProps {
   profile: BusinessProfile;
+  onSignOut?: () => Promise<void>;
+  userEmail?: string;
 }
 
-export function DashboardHeader({ profile }: DashboardHeaderProps) {
+export function DashboardHeader({ profile, onSignOut, userEmail }: DashboardHeaderProps) {
+  const handleSignOut = async () => {
+    if (onSignOut) {
+      await onSignOut();
+      toast.success('Signed out successfully');
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border">
       <div className="container mx-auto px-6 h-16 flex items-center justify-between">
@@ -42,6 +60,35 @@ export function DashboardHeader({ profile }: DashboardHeaderProps) {
           <Button variant="ghost" size="icon">
             <Settings className="w-5 h-5" />
           </Button>
+          
+          {onSignOut && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="ml-2">
+                  <User className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {userEmail && (
+                  <>
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium">Account</p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {userEmail}
+                        </p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem onClick={handleSignOut} className="text-red-500 focus:text-red-500">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
     </header>
