@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Calculator, TrendingUp, TrendingDown, ArrowRight, RefreshCw } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { FinancialData, ScenarioInput } from '@/types';
 import { cn } from '@/lib/utils';
+import { useScenarioAI } from '@/hooks/useScenarioAI';
 
 interface ScenarioSimulatorProps {
   baseData: FinancialData;
@@ -24,13 +25,13 @@ export function ScenarioSimulator({ baseData }: ScenarioSimulatorProps) {
     const additionalPayroll = (scenario.headcountChange / 24) * baseData.payroll;
     const additionalMarketing = (scenario.marketingSpendChange / 100) * baseData.monthlyRevenue * 0.1;
     const newExpenses = baseData.monthlyExpenses + additionalPayroll + additionalMarketing;
-    
+
     const newCashFlow = newRevenue - newExpenses;
     const baseCashFlow = baseData.monthlyRevenue - baseData.monthlyExpenses;
-    
+
     const newRunway = baseData.cashBalance / newExpenses;
     const baseRunway = baseData.cashBalance / baseData.monthlyExpenses;
-    
+
     const newMargin = ((newRevenue - newExpenses) / newRevenue) * 100;
     const baseMargin = ((baseData.monthlyRevenue - baseData.monthlyExpenses) / baseData.monthlyRevenue) * 100;
 
@@ -42,6 +43,16 @@ export function ScenarioSimulator({ baseData }: ScenarioSimulatorProps) {
   };
 
   const impact = calculateImpact();
+  const { insight, isLoading, generateInsight } = useScenarioAI({ baseData });
+
+  // Debounce AI generation
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      generateInsight(scenario, impact);
+    }, 1000); // 1 second debounce
+
+    return () => clearTimeout(timer);
+  }, [scenario]); // simplified dependency to just scenario as impact is derived
 
   const sliders = [
     { key: 'revenueChange', label: 'Revenue Change', min: -50, max: 50, unit: '%' },
@@ -60,7 +71,7 @@ export function ScenarioSimulator({ baseData }: ScenarioSimulatorProps) {
   };
 
   const formatCurrency = (value: number) => {
-    return value >= 0 
+    return value >= 0
       ? `+$${(value / 1000).toFixed(0)}K`
       : `-$${(Math.abs(value) / 1000).toFixed(0)}K`;
   };
@@ -68,7 +79,7 @@ export function ScenarioSimulator({ baseData }: ScenarioSimulatorProps) {
   const MetricChange = ({ label, before, after, format }: { label: string; before: number; after: number; format: 'currency' | 'months' | 'percentage' }) => {
     const isPositive = after > before;
     const change = after - before;
-    
+
     const formatValue = (val: number) => {
       switch (format) {
         case 'currency':
@@ -171,33 +182,45 @@ export function ScenarioSimulator({ baseData }: ScenarioSimulatorProps) {
               after={impact.margin.after}
               format="percentage"
             />
-            
+
             {/* AI Commentary */}
             <motion.div
               key={JSON.stringify(scenario)}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-4 p-4 bg-primary/10 rounded-lg border border-primary/20"
+              className="mt-4 p-4 bg-primary/10 rounded-lg border border-primary/20 relative overflow-hidden"
             >
-              <p className="text-sm text-foreground/90">
-                {impact.cashFlow.after < 0 ? (
-                  <>
-                    <strong className="text-destructive">Warning:</strong> This scenario results in negative cash flow. You would need to reduce expenses or increase revenue to remain sustainable.
-                  </>
-                ) : impact.runway.after < 6 ? (
-                  <>
-                    <strong className="text-warning">Caution:</strong> Cash runway drops below 6 months. Consider building more buffer before executing this plan.
-                  </>
-                ) : impact.margin.after > impact.margin.before ? (
-                  <>
-                    <strong className="text-success">Favorable:</strong> This scenario improves your margin while maintaining healthy runway. Consider phased implementation.
-                  </>
-                ) : (
-                  <>
-                    <strong className="text-primary">Neutral:</strong> Manageable changes with acceptable trade-offs. Monitor closely after implementation.
-                  </>
-                )}
-              </p>
+              {isLoading && (
+                <div className="absolute inset-0 bg-background/50 backdrop-blur-[1px] flex items-center justify-center z-10">
+                  <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                </div>
+              )}
+
+              {insight ? (
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    {insight.status === 'positive' && <TrendingUp className="w-4 h-4 text-success" />}
+                    {insight.status === 'negative' && <TrendingDown className="w-4 h-4 text-destructive" />}
+                    {insight.status === 'warning' && <TrendingDown className="w-4 h-4 text-warning" />}
+                    {insight.status === 'neutral' && <TrendingUp className="w-4 h-4 text-primary" />}
+                    <span className={cn(
+                      "text-sm font-bold",
+                      insight.status === 'positive' ? 'text-success' :
+                        insight.status === 'negative' ? 'text-destructive' :
+                          insight.status === 'warning' ? 'text-warning' : 'text-primary'
+                    )}>
+                      {insight.title}
+                    </span>
+                  </div>
+                  <p className="text-sm text-foreground/90 leading-relaxed">
+                    {insight.explanation}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-foreground/90 italic">
+                  Analyzing scenario impact...
+                </p>
+              )}
             </motion.div>
           </div>
         </div>

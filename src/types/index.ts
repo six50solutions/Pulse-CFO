@@ -1,14 +1,16 @@
-export type Industry = 
+export type Industry =
   | 'retail'
   | 'saas'
+  | 'ecommerce'
+  | 'agency'
+  | 'marketplace'
   | 'professional_services'
   | 'restaurant'
   | 'trades'
-  | 'real_estate';
 
 export type BusinessModel = 'b2b' | 'b2c' | 'both';
 
-export type RevenueRange = 
+export type RevenueRange =
   | 'under_100k'
   | '100k_500k'
   | '500k_1m'
@@ -16,7 +18,7 @@ export type RevenueRange =
   | '5m_10m'
   | '10m_plus';
 
-export type EmployeeRange = 
+export type EmployeeRange =
   | '1_5'
   | '6_15'
   | '16_50'
@@ -45,6 +47,8 @@ export interface KPI {
   };
   status: 'success' | 'warning' | 'danger';
   description: string;
+  definition: string;
+  history?: { date: string; value: number }[];
 }
 
 export interface AIInsight {
@@ -82,4 +86,10 @@ export interface FinancialData {
   customers: number;
   mrr?: number;
   churn?: number;
+  // Added fields to match mockData usage
+  marketing?: number;
+  software?: number;
+  cogs?: number;
+  burnRate?: number;
+  runwayMonths?: number;
 }

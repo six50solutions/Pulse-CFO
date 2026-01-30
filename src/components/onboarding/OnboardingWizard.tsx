@@ -44,7 +44,7 @@ const businessModels: { value: BusinessModel; label: string; description: string
 
 export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
   const [step, setStep] = useState(0);
-  const [profile, setProfile] = useState<Partial<BusinessProfile>>({});
+  const [profile, setProfile] = useState<Partial<BusinessProfile & { dataSetupOption?: 'start_fresh' | 'load_demo' }>>({});
 
   const steps = [
     {
@@ -62,15 +62,20 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       subtitle: 'This affects which metrics matter most',
       icon: DollarSign,
     },
+    {
+      title: 'Data Setup',
+      subtitle: 'How would you like to start?',
+      icon: Sparkles,
+    },
   ];
 
   const handleNext = () => {
-    if (step < 2) {
+    if (step < steps.length - 1) {
       setStep(step + 1);
     } else {
       onComplete({
         ...profile,
-        companyName: 'Your Company',
+        companyName: 'Your Company', // Default company name for now
       } as BusinessProfile);
     }
   };
@@ -83,6 +88,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
         return !!profile.revenueRange && !!profile.employeeCount;
       case 2:
         return !!profile.businessModel;
+      case 3:
+        return !!profile.dataSetupOption;
       default:
         return false;
     }
@@ -113,30 +120,29 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
         {/* Progress Indicator */}
         <div className="flex items-center justify-center gap-2 mb-8">
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                i === step
-                  ? 'w-12 bg-primary'
-                  : i < step
+              className={`h-1.5 rounded-full transition-all duration-300 ${i === step
+                ? 'w-12 bg-primary'
+                : i < step
                   ? 'w-8 bg-primary/50'
                   : 'w-8 bg-secondary'
-              }`}
+                }`}
             />
           ))}
         </div>
 
         {/* Step Content */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Card variant="glass" className="p-8">
+        <Card variant="glass" className="p-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.3 }}
+            >
               <div className="flex items-center gap-4 mb-8">
                 <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
                   {(() => {
@@ -160,11 +166,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                       onClick={() =>
                         setProfile({ ...profile, industry: industry.value })
                       }
-                      className={`p-4 rounded-xl border text-left transition-all duration-200 hover:border-primary/50 ${
-                        profile.industry === industry.value
-                          ? 'border-primary bg-primary/10'
-                          : 'border-border bg-secondary/30 hover:bg-secondary/50'
-                      }`}
+                      className={`p-4 rounded-xl border text-left transition-all duration-200 hover:border-primary/50 ${profile.industry === industry.value
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border bg-secondary/30 hover:bg-secondary/50'
+                        }`}
                     >
                       <span className="text-2xl mb-2 block">{industry.icon}</span>
                       <span className="font-medium text-sm">{industry.label}</span>
@@ -186,11 +191,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                           onClick={() =>
                             setProfile({ ...profile, revenueRange: range.value })
                           }
-                          className={`p-3 rounded-lg border text-sm font-medium transition-all duration-200 ${
-                            profile.revenueRange === range.value
-                              ? 'border-primary bg-primary/10 text-primary'
-                              : 'border-border bg-secondary/30 hover:bg-secondary/50'
-                          }`}
+                          className={`p-3 rounded-lg border text-sm font-medium transition-all duration-200 ${profile.revenueRange === range.value
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border bg-secondary/30 hover:bg-secondary/50'
+                            }`}
                         >
                           {range.label}
                         </button>
@@ -208,11 +212,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                           onClick={() =>
                             setProfile({ ...profile, employeeCount: range.value })
                           }
-                          className={`p-3 rounded-lg border text-sm font-medium transition-all duration-200 ${
-                            profile.employeeCount === range.value
-                              ? 'border-primary bg-primary/10 text-primary'
-                              : 'border-border bg-secondary/30 hover:bg-secondary/50'
-                          }`}
+                          className={`p-3 rounded-lg border text-sm font-medium transition-all duration-200 ${profile.employeeCount === range.value
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border bg-secondary/30 hover:bg-secondary/50'
+                            }`}
                         >
                           {range.label}
                         </button>
@@ -230,11 +233,10 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                       onClick={() =>
                         setProfile({ ...profile, businessModel: model.value })
                       }
-                      className={`p-6 rounded-xl border text-left transition-all duration-200 ${
-                        profile.businessModel === model.value
-                          ? 'border-primary bg-primary/10'
-                          : 'border-border bg-secondary/30 hover:bg-secondary/50'
-                      }`}
+                      className={`p-6 rounded-xl border text-left transition-all duration-200 ${profile.businessModel === model.value
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border bg-secondary/30 hover:bg-secondary/50'
+                        }`}
                     >
                       <span className="text-xl font-bold block mb-1">
                         {model.label}
@@ -247,27 +249,56 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 </div>
               )}
 
-              <div className="flex justify-between mt-8 pt-6 border-t border-border">
-                <Button
-                  variant="ghost"
-                  onClick={() => setStep(Math.max(0, step - 1))}
-                  disabled={step === 0}
-                >
-                  Back
-                </Button>
-                <Button
-                  variant="glow"
-                  onClick={handleNext}
-                  disabled={!canProceed()}
-                  className="gap-2"
-                >
-                  {step === 2 ? 'Launch Dashboard' : 'Continue'}
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </Card>
-          </motion.div>
-        </AnimatePresence>
+              {step === 3 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <button
+                    onClick={() => setProfile({ ...profile, dataSetupOption: 'start_fresh' })}
+                    className={`p-6 rounded-xl border text-left transition-all duration-200 ${profile.dataSetupOption === 'start_fresh'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border bg-secondary/30 hover:bg-secondary/50'
+                      }`}
+                  >
+                    <span className="text-xl font-bold block mb-1">Start Fresh</span>
+                    <span className="text-muted-foreground text-sm">
+                      Begin with an empty dashboard, ready for your data.
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setProfile({ ...profile, dataSetupOption: 'load_demo' })}
+                    className={`p-6 rounded-xl border text-left transition-all duration-200 ${profile.dataSetupOption === 'load_demo'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border bg-secondary/30 hover:bg-secondary/50'
+                      }`}
+                  >
+                    <span className="text-xl font-bold block mb-1">Load Demo Data</span>
+                    <span className="text-muted-foreground text-sm">
+                      Explore with pre-filled data to see Pulse in action.
+                    </span>
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="flex justify-between mt-8 pt-6 border-t border-border">
+            <Button
+              variant="ghost"
+              onClick={() => setStep(Math.max(0, step - 1))}
+              disabled={step === 0}
+            >
+              Back
+            </Button>
+            <Button
+              variant="glow"
+              onClick={handleNext}
+              disabled={!canProceed()}
+              className="gap-2"
+            >
+              {step === steps.length - 1 ? 'Launch Dashboard' : 'Continue'}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </Card>
       </div>
     </div>
   );

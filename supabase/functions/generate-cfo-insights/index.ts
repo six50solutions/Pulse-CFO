@@ -68,9 +68,9 @@ serve(async (req) => {
   }
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) {
+      throw new Error("GEMINI_API_KEY is not configured");
     }
 
     const body: RequestBody = await req.json();
@@ -95,58 +95,46 @@ Analyze this business and generate personalized CFO recommendations:
 - Net Margin: ${(((body.financialData.monthlyRevenue - body.financialData.monthlyExpenses) / body.financialData.monthlyRevenue) * 100).toFixed(1)}%
 
 **Universal KPIs (with industry benchmarks P25/P50/P75):**
-${body.universalKPIs.map(kpi => 
-  `- ${kpi.name}: ${kpi.value}${kpi.unit === 'percentage' ? '%' : kpi.unit === 'currency' ? ' USD' : ''} (Trend: ${kpi.trend} ${kpi.trendValue}%, Benchmarks: P25=${kpi.benchmark.p25}, P50=${kpi.benchmark.p50}, P75=${kpi.benchmark.p75}, Status: ${kpi.status})`
-).join('\n')}
+${body.universalKPIs.map(kpi =>
+      `- ${kpi.name}: ${kpi.value}${kpi.unit === 'percentage' ? '%' : kpi.unit === 'currency' ? ' USD' : ''} (Trend: ${kpi.trend} ${kpi.trendValue}%, Benchmarks: P25=${kpi.benchmark.p25}, P50=${kpi.benchmark.p50}, P75=${kpi.benchmark.p75}, Status: ${kpi.status})`
+    ).join('\n')}
 
 **Industry-Specific KPIs (${body.industry}):**
-${body.industryKPIs.map(kpi => 
-  `- ${kpi.name}: ${kpi.value}${kpi.unit === 'percentage' ? '%' : kpi.unit === 'currency' ? ' USD' : ''} (Trend: ${kpi.trend} ${kpi.trendValue}%, Benchmarks: P25=${kpi.benchmark.p25}, P50=${kpi.benchmark.p50}, P75=${kpi.benchmark.p75}, Status: ${kpi.status})`
-).join('\n')}
+${body.industryKPIs.map(kpi =>
+      `- ${kpi.name}: ${kpi.value}${kpi.unit === 'percentage' ? '%' : kpi.unit === 'currency' ? ' USD' : ''} (Trend: ${kpi.trend} ${kpi.trendValue}%, Benchmarks: P25=${kpi.benchmark.p25}, P50=${kpi.benchmark.p50}, P75=${kpi.benchmark.p75}, Status: ${kpi.status})`
+    ).join('\n')}
 
 Based on this data, identify the most critical risks, opportunities, and provide specific recommendations. Focus on actionable insights that will improve this business's financial health.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userPrompt },
-        ],
-        temperature: 0.7,
-        response_format: { type: "json_object" },
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }]
+        },
+        contents: [{
+          role: "user",
+          parts: [{ text: userPrompt }]
+        }],
+        generationConfig: {
+          temperature: 0.7,
+          response_mime_type: "application/json"
+        }
       }),
     });
 
     if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Payment required, please add funds to your Lovable AI workspace." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
       const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
-      return new Response(JSON.stringify({ error: "AI gateway error" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      console.error("Gemini API error:", response.status, errorText);
+      throw new Error(`Gemini API Error: ${response.status}`);
     }
 
     const aiResponse = await response.json();
-    const content = aiResponse.choices?.[0]?.message?.content;
-    
+    const content = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text;
+
     if (!content) {
       throw new Error("No content in AI response");
     }

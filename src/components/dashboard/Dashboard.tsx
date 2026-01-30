@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BusinessProfile } from '@/types';
-import { 
-  mockFinancialData, 
-  getUniversalKPIs, 
-  getIndustryKPIs, 
+import { BusinessProfile, FinancialData } from '@/types';
+import {
+  mockFinancialData,
+  getUniversalKPIs,
+  getIndustryKPIs,
   mockReadinessScores,
-  industryLabels 
+  industryLabels
 } from '@/lib/mockData';
 import { DashboardHeader } from './DashboardHeader';
 import { ExecutiveSummary } from './ExecutiveSummary';
@@ -15,21 +15,32 @@ import { AIInsightsPanel } from './AIInsightsPanel';
 import { HealthGauge } from './HealthGauge';
 import { ScenarioSimulator } from './ScenarioSimulator';
 import { useAIInsights } from '@/hooks/useAIInsights';
-import { LayoutGrid, Gauge, Brain, Calculator } from 'lucide-react';
+import { LayoutGrid, Gauge, Brain, Calculator, Banknote } from 'lucide-react';
+import { CFOAgent } from './CFOAgent';
+import { toast } from 'sonner';
+import { CashCommandCenter } from '@/components/cash/CashCommandCenter';
+
+import { DataReviewModal } from './DataReviewModal';
 
 interface DashboardProps {
   profile: BusinessProfile;
+  initialData?: FinancialData;
 }
 
-export function Dashboard({ profile }: DashboardProps) {
+export function Dashboard({ profile, initialData }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('overview');
-  
-  const universalKPIs = getUniversalKPIs(mockFinancialData);
-  const industryKPIs = getIndustryKPIs(profile.industry, mockFinancialData);
+  const [financialData, setFinancialData] = useState<FinancialData>(initialData || mockFinancialData);
+
+  // Data Review State
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [pendingData, setPendingData] = useState<FinancialData | null>(null);
+
+  const universalKPIs = getUniversalKPIs(financialData);
+  const industryKPIs = getIndustryKPIs(profile.industry, financialData);
 
   const { insights, isLoading, generateInsights } = useAIInsights({
     profile,
-    financialData: mockFinancialData,
+    financialData,
     universalKPIs,
     industryKPIs,
   });
@@ -37,14 +48,40 @@ export function Dashboard({ profile }: DashboardProps) {
   // Auto-generate insights on first load
   useEffect(() => {
     generateInsights();
-  }, []);
+  }, [financialData]); // Re-generate when data changes
+
+  // Triggered when CSV or manual entry loads NEW data
+  const handleDataUpload = (newData: FinancialData) => {
+    setPendingData(newData);
+    setIsReviewOpen(true);
+  };
+
+  // Triggered when user confirms data in the modal
+  const handleDataConfirm = (confirmedData: FinancialData) => {
+    setFinancialData(confirmedData);
+    toast.success('Dashboard updated successfully');
+  };
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader profile={profile} />
-      
+      <DashboardHeader
+        profile={profile}
+        financialData={financialData}
+        onDataUpload={handleDataUpload}
+      />
+
+      {pendingData && (
+        <DataReviewModal
+          isOpen={isReviewOpen}
+          onOpenChange={setIsReviewOpen}
+          initialData={pendingData}
+          onConfirm={handleDataConfirm}
+          profile={profile}
+        />
+      )}
+
       <main className="container mx-auto px-6 py-8">
-        <ExecutiveSummary data={mockFinancialData} />
+        <ExecutiveSummary data={financialData} />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="bg-secondary/50 p-1">
@@ -55,6 +92,10 @@ export function Dashboard({ profile }: DashboardProps) {
             <TabsTrigger value="readiness" className="gap-2">
               <Gauge className="w-4 h-4" />
               Readiness
+            </TabsTrigger>
+            <TabsTrigger value="cash" className="gap-2">
+              <Banknote className="w-4 h-4" />
+              Cash
             </TabsTrigger>
             <TabsTrigger value="insights" className="gap-2">
               <Brain className="w-4 h-4" />
@@ -94,23 +135,27 @@ export function Dashboard({ profile }: DashboardProps) {
             </section>
           </TabsContent>
 
+          <TabsContent value="cash" className="space-y-6">
+            <CashCommandCenter financialData={financialData} profile={profile} />
+          </TabsContent>
+
           <TabsContent value="readiness" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {mockReadinessScores.map((score, index) => (
                 <HealthGauge key={score.name} score={score} delay={index * 100} />
               ))}
             </div>
-            
+
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
-                <AIInsightsPanel 
-                  insights={insights.filter(i => i.type === 'recommendation')} 
+                <AIInsightsPanel
+                  insights={insights.filter(i => i.type === 'recommendation')}
                   isLoading={isLoading}
                 />
               </div>
               <div>
-                <AIInsightsPanel 
-                  insights={insights.filter(i => i.type === 'risk')} 
+                <AIInsightsPanel
+                  insights={insights.filter(i => i.type === 'risk')}
                   isLoading={isLoading}
                 />
               </div>
@@ -119,8 +164,8 @@ export function Dashboard({ profile }: DashboardProps) {
 
           <TabsContent value="insights">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <AIInsightsPanel 
-                insights={insights} 
+              <AIInsightsPanel
+                insights={insights}
                 isLoading={isLoading}
                 onRefresh={generateInsights}
                 showRefreshButton
@@ -134,10 +179,12 @@ export function Dashboard({ profile }: DashboardProps) {
           </TabsContent>
 
           <TabsContent value="simulator">
-            <ScenarioSimulator baseData={mockFinancialData} />
+            <ScenarioSimulator baseData={financialData} />
           </TabsContent>
         </Tabs>
       </main>
+      {/* Floating CFO Agent */}
+      <CFOAgent financialData={financialData} profile={profile} />
     </div>
   );
 }
