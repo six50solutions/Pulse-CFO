@@ -6,8 +6,10 @@ import { Card } from '@/components/ui/card';
 import { BusinessProfile, Industry, BusinessModel, RevenueRange, EmployeeRange } from '@/types';
 import { industryLabels } from '@/lib/mockData';
 
+export type DataStrategy = 'fresh' | 'demo' | 'upload';
+
 interface OnboardingWizardProps {
-  onComplete: (profile: BusinessProfile) => void;
+  onComplete: (profile: BusinessProfile, strategy: DataStrategy) => void;
 }
 
 const industries: { value: Industry; label: string; icon: string }[] = [
@@ -16,7 +18,7 @@ const industries: { value: Industry; label: string; icon: string }[] = [
   { value: 'professional_services', label: 'Professional Services', icon: '💼' },
   { value: 'restaurant', label: 'Restaurant / Hospitality', icon: '🍽️' },
   { value: 'trades', label: 'Trades / Home Services', icon: '🔧' },
-  { value: 'real_estate', label: 'Real Estate / Property', icon: '🏢' },
+  { value: 'ecommerce', label: 'E-commerce', icon: '🛍️' },
 ];
 
 const revenueRanges: { value: RevenueRange; label: string }[] = [
@@ -73,10 +75,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
     if (step < steps.length - 1) {
       setStep(step + 1);
     } else {
+      const strategy: DataStrategy = profile.dataSetupOption === 'start_fresh' ? 'fresh' : 'demo';
       onComplete({
         ...profile,
-        companyName: 'Your Company', // Default company name for now
-      } as BusinessProfile);
+        companyName: 'Your Company',
+      } as BusinessProfile, strategy);
     }
   };
 

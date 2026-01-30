@@ -27,7 +27,9 @@ const mockFinancialData: FinancialData = {
 const mockProfile: BusinessProfile = {
     companyName: 'Test Corp',
     industry: 'saas',
-    businessModel: 'subscription'
+    businessModel: 'b2b',
+    revenueRange: '1m_5m',
+    employeeCount: '16_50'
 };
 
 describe('CFOAgent', () => {

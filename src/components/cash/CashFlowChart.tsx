@@ -1,10 +1,7 @@
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { FinancialData } from '@/types';
-
 interface CashFlowChartProps {
-    data: FinancialData;
-    history: any[]; // We will need to enhance the history data structure
+    history: { month: string; income: number; expenses: number; cashBalance: number }[];
 }
 
 export function CashFlowChart({ history }: CashFlowChartProps) {

@@ -19,23 +19,16 @@ import { LayoutGrid, Gauge, Brain, Calculator, Banknote } from 'lucide-react';
 import { CFOAgent } from './CFOAgent';
 import { toast } from 'sonner';
 import { CashCommandCenter } from '@/components/cash/CashCommandCenter';
-
 import { DataReviewModal } from './DataReviewModal';
 
 interface DashboardProps {
   profile: BusinessProfile;
-<<<<<<< HEAD
   initialData?: FinancialData;
-}
-
-export function Dashboard({ profile, initialData }: DashboardProps) {
-=======
   onSignOut?: () => Promise<void>;
   userEmail?: string;
 }
 
-export function Dashboard({ profile, onSignOut, userEmail }: DashboardProps) {
->>>>>>> 453ad4d89de643965e72ad25b0107ffd9f28b2b6
+export function Dashboard({ profile, initialData, onSignOut, userEmail }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('overview');
   const [financialData, setFinancialData] = useState<FinancialData>(initialData || mockFinancialData);
 
@@ -56,7 +49,7 @@ export function Dashboard({ profile, onSignOut, userEmail }: DashboardProps) {
   // Auto-generate insights on first load
   useEffect(() => {
     generateInsights();
-  }, [financialData]); // Re-generate when data changes
+  }, [financialData]);
 
   // Triggered when CSV or manual entry loads NEW data
   const handleDataUpload = (newData: FinancialData) => {
@@ -72,11 +65,12 @@ export function Dashboard({ profile, onSignOut, userEmail }: DashboardProps) {
 
   return (
     <div className="min-h-screen bg-background">
-<<<<<<< HEAD
       <DashboardHeader
         profile={profile}
         financialData={financialData}
         onDataUpload={handleDataUpload}
+        onSignOut={onSignOut}
+        userEmail={userEmail}
       />
 
       {pendingData && (
@@ -89,10 +83,6 @@ export function Dashboard({ profile, onSignOut, userEmail }: DashboardProps) {
         />
       )}
 
-=======
-      <DashboardHeader profile={profile} onSignOut={onSignOut} userEmail={userEmail} />
-      
->>>>>>> 453ad4d89de643965e72ad25b0107ffd9f28b2b6
       <main className="container mx-auto px-6 py-8">
         <ExecutiveSummary data={financialData} />
 
