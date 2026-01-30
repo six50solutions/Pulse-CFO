@@ -24,10 +24,18 @@ import { DataReviewModal } from './DataReviewModal';
 
 interface DashboardProps {
   profile: BusinessProfile;
+<<<<<<< HEAD
   initialData?: FinancialData;
 }
 
 export function Dashboard({ profile, initialData }: DashboardProps) {
+=======
+  onSignOut?: () => Promise<void>;
+  userEmail?: string;
+}
+
+export function Dashboard({ profile, onSignOut, userEmail }: DashboardProps) {
+>>>>>>> 453ad4d89de643965e72ad25b0107ffd9f28b2b6
   const [activeTab, setActiveTab] = useState('overview');
   const [financialData, setFinancialData] = useState<FinancialData>(initialData || mockFinancialData);
 
@@ -64,6 +72,7 @@ export function Dashboard({ profile, initialData }: DashboardProps) {
 
   return (
     <div className="min-h-screen bg-background">
+<<<<<<< HEAD
       <DashboardHeader
         profile={profile}
         financialData={financialData}
@@ -80,6 +89,10 @@ export function Dashboard({ profile, initialData }: DashboardProps) {
         />
       )}
 
+=======
+      <DashboardHeader profile={profile} onSignOut={onSignOut} userEmail={userEmail} />
+      
+>>>>>>> 453ad4d89de643965e72ad25b0107ffd9f28b2b6
       <main className="container mx-auto px-6 py-8">
         <ExecutiveSummary data={financialData} />
 

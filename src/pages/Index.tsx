@@ -33,7 +33,6 @@ const Index = () => {
   };
 
   if (!profile) {
-    // Cast to any to bypass strict type check on the older version of OnboardingWizard if HMR is slow
     return <OnboardingWizard onComplete={handleOnboardingComplete} />;
   }
 

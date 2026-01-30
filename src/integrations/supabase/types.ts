@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          business_model: string | null
+          company_name: string | null
+          created_at: string
+          employee_count: string | null
+          id: string
+          industry: string | null
+          revenue_range: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          business_model?: string | null
+          company_name?: string | null
+          created_at?: string
+          employee_count?: string | null
+          id?: string
+          industry?: string | null
+          revenue_range?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          business_model?: string | null
+          company_name?: string | null
+          created_at?: string
+          employee_count?: string | null
+          id?: string
+          industry?: string | null
+          revenue_range?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
