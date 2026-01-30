@@ -3,6 +3,7 @@ import { DataStrategy, OnboardingWizard } from '@/components/onboarding/Onboardi
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { BusinessProfile, FinancialData } from '@/types';
 import { mockFinancialData } from '@/lib/mockData';
+import { useAuth } from '@/contexts/AuthContext';
 
 const zeroFinancialData: FinancialData = {
   monthlyRevenue: 0,
@@ -20,6 +21,7 @@ const zeroFinancialData: FinancialData = {
 };
 
 const Index = () => {
+  const { session, signOut } = useAuth();
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const [initialData, setInitialData] = useState<FinancialData>(mockFinancialData);
 
@@ -36,7 +38,14 @@ const Index = () => {
     return <OnboardingWizard onComplete={handleOnboardingComplete} />;
   }
 
-  return <Dashboard profile={profile} initialData={initialData} />;
+  return (
+    <Dashboard 
+      profile={profile} 
+      initialData={initialData}
+      onSignOut={signOut}
+      userEmail={session?.user?.email}
+    />
+  );
 };
 
 export default Index;

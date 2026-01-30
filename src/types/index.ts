@@ -6,7 +6,7 @@ export type Industry =
   | 'marketplace'
   | 'professional_services'
   | 'restaurant'
-  | 'trades'
+  | 'trades';
 
 export type BusinessModel = 'b2b' | 'b2c' | 'both';
 

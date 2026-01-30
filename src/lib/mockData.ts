@@ -184,7 +184,11 @@ export const industryLabels: Record<Industry, string> = {
   saas: 'SaaS / Subscription',
   ecommerce: 'E-commerce / Retail',
   agency: 'Agency / Service',
-  marketplace: 'Marketplace'
+  marketplace: 'Marketplace',
+  professional_services: 'Professional Services',
+  restaurant: 'Restaurant / Hospitality',
+  retail: 'Retail',
+  trades: 'Trades / Home Services'
 };
 
 export const mockReadinessScores: ReadinessScore[] = [
