@@ -14,6 +14,113 @@ export type Database = {
   }
   public: {
     Tables: {
+      companies: {
+        Row: {
+          address: string | null
+          business_model: string
+          created_at: string
+          ein: string | null
+          employee_count: string | null
+          id: string
+          industry: string
+          name: string
+          revenue_range: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          business_model: string
+          created_at?: string
+          ein?: string | null
+          employee_count?: string | null
+          id?: string
+          industry: string
+          name: string
+          revenue_range?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          business_model?: string
+          created_at?: string
+          ein?: string | null
+          employee_count?: string | null
+          id?: string
+          industry?: string
+          name?: string
+          revenue_range?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      financial_records: {
+        Row: {
+          cash_balance: number | null
+          churn: number | null
+          cogs: number | null
+          company_id: string
+          created_at: string
+          customers: number | null
+          id: string
+          inventory: number | null
+          marketing: number | null
+          monthly_expenses: number | null
+          monthly_revenue: number | null
+          mrr: number | null
+          payroll: number | null
+          period_start: string | null
+          software: number | null
+          updated_at: string
+        }
+        Insert: {
+          cash_balance?: number | null
+          churn?: number | null
+          cogs?: number | null
+          company_id: string
+          created_at?: string
+          customers?: number | null
+          id?: string
+          inventory?: number | null
+          marketing?: number | null
+          monthly_expenses?: number | null
+          monthly_revenue?: number | null
+          mrr?: number | null
+          payroll?: number | null
+          period_start?: string | null
+          software?: number | null
+          updated_at?: string
+        }
+        Update: {
+          cash_balance?: number | null
+          churn?: number | null
+          cogs?: number | null
+          company_id?: string
+          created_at?: string
+          customers?: number | null
+          id?: string
+          inventory?: number | null
+          marketing?: number | null
+          monthly_expenses?: number | null
+          monthly_revenue?: number | null
+          mrr?: number | null
+          payroll?: number | null
+          period_start?: string | null
+          software?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_records_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           business_model: string | null
