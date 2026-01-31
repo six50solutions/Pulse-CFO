@@ -82,6 +82,7 @@ export function FinancialDataUpload({ onDataLoaded }: FinancialDataUploadProps) 
                 const simulatedData = {
                     ...mockFinancialData,
                     monthlyRevenue: mockFinancialData.monthlyRevenue * (1 + (Math.random() * 0.1 - 0.05)), // +/- 5%
+                    monthlyExpenses: Math.max(mockFinancialData.monthlyExpenses, mockFinancialData.payroll * 1.1),
                     cashBalance: mockFinancialData.cashBalance + 50000,
                     // Simulate that we "found" these values
                 };

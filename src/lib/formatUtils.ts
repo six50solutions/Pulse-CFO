@@ -16,10 +16,10 @@ export const formatCurrency = (value: number): string => {
 
 export const formatCompactCurrency = (value: number): string => {
     if (value >= 1000000) {
-        return `$${(value / 1000000).toFixed(1)}M`;
+        return `$${(value / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
     }
     if (value >= 1000) {
-        return `$${(value / 1000).toFixed(0)}K`;
+        return `$${(value / 1000).toFixed(1).replace(/\.0$/, '')}K`;
     }
     return formatCurrency(value);
 };
@@ -33,6 +33,8 @@ export const formatNumber = (value: number): string => {
 };
 
 export const formatValue = (value: number, unit: string): string => {
+    if (!Number.isFinite(value)) return '-'; // Handle NaN or Infinity
+
     switch (unit) {
         case 'currency':
             return formatCurrency(value);

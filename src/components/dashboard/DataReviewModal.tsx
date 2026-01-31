@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FinancialData, BusinessProfile } from '@/types';
-import { CheckCircle, AlertCircle } from 'lucide-react';
+import { CheckCircle, AlertCircle, Info } from 'lucide-react';
+import { toast } from 'sonner';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface DataReviewModalProps {
     isOpen: boolean;
@@ -23,11 +25,28 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
     }, [initialData, isOpen]);
 
     const handleChange = (field: keyof FinancialData, value: string) => {
-        const numValue = parseFloat(value) || 0;
-        setData(prev => ({
-            ...prev,
-            [field]: numValue
-        }));
+        let numValue = parseFloat(value);
+        if (isNaN(numValue)) {
+            numValue = 0;
+        }
+
+        let updatedData = { ...data, [field]: numValue };
+
+        // Enforce logic: Total Expenses >= Payroll
+        if (field === 'payroll') {
+            if (numValue > updatedData.monthlyExpenses) {
+                updatedData.monthlyExpenses = numValue;
+                toast.info("Total Expenses updated to match Payroll amount.");
+            }
+        } else if (field === 'monthlyExpenses') {
+            if (numValue < updatedData.payroll) {
+                // Prevent expenses from being set below payroll
+                toast.warning("Expenses cannot be less than Payroll.");
+                return; // Do not update state if this condition is violated
+            }
+        }
+
+        setData(updatedData);
     };
 
     const handleSave = () => {
@@ -56,27 +75,68 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
                             Monthly Figures
                         </h3>
                         <div className="space-y-2">
-                            <Label>Monthly Revenue ($)</Label>
+                            <Label className="flex items-center gap-2">
+                                Monthly Revenue ($)
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger><Info className="w-3 h-3 text-muted-foreground" /></TooltipTrigger>
+                                        <TooltipContent><p>Total income recognized this month.</p></TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </Label>
                             <Input
                                 type="number"
-                                value={data.monthlyRevenue}
+                                value={data.monthlyRevenue || ''}
                                 onChange={(e) => handleChange('monthlyRevenue', e.target.value)}
+                                placeholder="0"
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label>Monthly Expenses ($)</Label>
+                            <Label className="flex items-center gap-2">
+                                Monthly Expenses ($)
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger><Info className="w-3 h-3 text-muted-foreground" /></TooltipTrigger>
+                                        <TooltipContent><p>Total costs incurred this month, including payroll.</p></TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </Label>
                             <Input
                                 type="number"
-                                value={data.monthlyExpenses}
+                                value={data.monthlyExpenses || ''}
                                 onChange={(e) => handleChange('monthlyExpenses', e.target.value)}
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label>Payroll ($)</Label>
+                            <Label className="flex items-center gap-2">
+                                Payroll ($)
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger><Info className="w-3 h-3 text-muted-foreground" /></TooltipTrigger>
+                                        <TooltipContent><p>Total salaries, wages, and benefits paid.</p></TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </Label>
                             <Input
                                 type="number"
-                                value={data.payroll}
+                                value={data.payroll || ''}
                                 onChange={(e) => handleChange('payroll', e.target.value)}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="flex items-center gap-2">
+                                Employees
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger><Info className="w-3 h-3 text-muted-foreground" /></TooltipTrigger>
+                                        <TooltipContent><p>Current full-time equivalent employees.</p></TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </Label>
+                            <Input
+                                type="number"
+                                value={data.employees || ''}
+                                onChange={(e) => handleChange('employees', e.target.value)}
                             />
                         </div>
                     </div>
@@ -89,7 +149,7 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
                             <Label>Cash on Hand ($)</Label>
                             <Input
                                 type="number"
-                                value={data.cashBalance}
+                                value={data.cashBalance || ''}
                                 onChange={(e) => handleChange('cashBalance', e.target.value)}
                             />
                         </div>
@@ -107,19 +167,35 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Customers</Label>
+                                <Label className="flex items-center gap-2">
+                                    Customers
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger><Info className="w-3 h-3 text-muted-foreground" /></TooltipTrigger>
+                                            <TooltipContent><p>Total number of active, paying customers.</p></TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </Label>
                                 <Input
                                     type="number"
-                                    value={data.customers}
+                                    value={data.customers || ''}
                                     onChange={(e) => handleChange('customers', e.target.value)}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Churn (%)</Label>
+                                <Label className="flex items-center gap-2">
+                                    Churn (%)
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger><Info className="w-3 h-3 text-muted-foreground" /></TooltipTrigger>
+                                            <TooltipContent><p>Percentage of customers lost this month.</p></TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </Label>
                                 <Input
                                     type="number"
                                     step="0.1"
-                                    value={data.churn || 0}
+                                    value={data.churn || ''}
                                     onChange={(e) => handleChange('churn', e.target.value)}
                                 />
                             </div>
@@ -144,7 +220,7 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={handleSave}>Confirm & Update Dashboard</Button>
                 </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            </DialogContent >
+        </Dialog >
     );
 }

@@ -23,14 +23,19 @@ export type EmployeeRange =
   | '6_15'
   | '16_50'
   | '51_100'
-  | '100_plus';
+  | '100_plus'
+  | string
+  | number;
 
 export interface BusinessProfile {
+  id?: string;
   industry: Industry;
   businessModel: BusinessModel;
   revenueRange: RevenueRange;
-  employeeCount: EmployeeRange;
+  employeeCount: EmployeeRange | number;
   companyName: string;
+  address?: string;
+  ein?: string;
 }
 
 export interface KPI {
@@ -92,4 +97,5 @@ export interface FinancialData {
   cogs?: number;
   burnRate?: number;
   runwayMonths?: number;
+  employees?: number;
 }

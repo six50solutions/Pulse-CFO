@@ -54,9 +54,17 @@ export function CFOAgent({ financialData, profile }: CFOAgentProps) {
             if (error) throw error;
 
             setMessages(prev => [...prev, { role: 'assistant', content: data.reply }]);
-        } catch (error) {
+        } catch (error: any) {
             console.error('Chat error:', error);
-            setMessages(prev => [...prev, { role: 'assistant', content: 'I apologize, but I encountered an error analyzing that request. Please try again.' }]);
+            let errorMessage = 'I apologize, but I encountered an error analyzing that request.';
+
+            if (error.message?.includes('GEMINI_API_KEY')) {
+                errorMessage = 'System Error: GEMINI_API_KEY is missing in Supabase Edge Functions. Please check your dashboard settings.';
+            } else if (error.message) {
+                errorMessage = `Error: ${error.message}. Please try again.`;
+            }
+
+            setMessages(prev => [...prev, { role: 'assistant', content: errorMessage }]);
         } finally {
             setIsLoading(false);
         }

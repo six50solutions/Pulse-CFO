@@ -1,9 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, BarChart, Shield, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { Six50Logo } from "@/components/Six50Logo";
 
 export default function Landing() {
     const navigate = useNavigate();
+    const { session, signOut } = useAuth();
+
+    const handleSignOut = async () => {
+        await signOut();
+    };
 
     return (
         <div className="min-h-screen bg-background text-foreground overflow-hidden selection:bg-primary/20">
@@ -13,14 +20,27 @@ export default function Landing() {
                 <div className="absolute bottom-0 -right-1/4 w-1/2 h-1/2 bg-blue-500/10 rounded-full blur-[120px]" />
             </div>
 
-            <nav className="container mx-auto px-6 h-20 flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-xl tracking-tight">
-                    <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
-                        <Zap className="w-5 h-5 fill-current" />
+            <nav className="container mx-auto px-6 h-64 flex items-center justify-between">
+                <div className="flex flex-col items-center gap-1">
+                    <img src="/pulse-icon-only.png" alt="Pulse CFO" className="h-24 w-auto object-contain" />
+                    <div className="flex items-center gap-2 -mt-4">
+                        <span className="text-4xl font-bold text-sky-500 tracking-tight">Pulse</span>
+                        <span className="text-4xl font-bold text-green-500 tracking-tight">CFO</span>
                     </div>
-                    Pulse
+                    <div className="flex items-center gap-1.5 opacity-70 mt-1">
+                        <span className="text-[11px] font-medium text-foreground/60">A</span>
+                        <Six50Logo className="h-4 w-auto" />
+                        <span className="text-[11px] font-medium text-foreground/60">company</span>
+                    </div>
                 </div>
-                <Button variant="ghost" onClick={() => navigate('/dashboard')}>Log In</Button>
+                {session ? (
+                    <div className="flex items-center gap-4">
+                        <Button variant="ghost" onClick={() => navigate('/dashboard')}>My Companies</Button>
+                        <Button variant="ghost" onClick={handleSignOut}>Sign Out</Button>
+                    </div>
+                ) : (
+                    <Button variant="ghost" onClick={() => navigate('/login')}>Log In</Button>
+                )}
             </nav>
 
             <main className="container mx-auto px-6 pt-20 pb-32">

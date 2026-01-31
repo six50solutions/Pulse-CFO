@@ -6,30 +6,111 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { KPI } from "@/types";
+import { KPI, FinancialData } from "@/types";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Badge } from "@/components/ui/badge";
-import { Info, TrendingUp } from "lucide-react";
+import { Info, TrendingUp, Edit3 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
 interface KPIDetailModalProps {
     kpi: KPI | null;
     isOpen: boolean;
     onClose: () => void;
+    financialData: FinancialData;
+    onUpdate: (updates: Partial<FinancialData>) => void;
 }
 
-export function KPIDetailModal({ kpi, isOpen, onClose }: KPIDetailModalProps) {
+const driverMap: Record<string, { label: string; key: keyof FinancialData; unit?: string }[]> = {
+    'revenue_per_emp': [
+        { label: 'Monthly Revenue', key: 'monthlyRevenue', unit: 'currency' },
+        { label: 'Employee Count', key: 'employees', unit: 'number' }
+    ],
+    'runway': [
+        { label: 'Cash Balance', key: 'cashBalance', unit: 'currency' },
+        { label: 'Monthly Expenses', key: 'monthlyExpenses', unit: 'currency' }
+    ],
+    'net_margin': [
+        { label: 'Monthly Revenue', key: 'monthlyRevenue', unit: 'currency' },
+        { label: 'Monthly Expenses', key: 'monthlyExpenses', unit: 'currency' }
+    ],
+    'burn_rate': [
+        { label: 'Monthly Expenses', key: 'monthlyExpenses', unit: 'currency' }
+    ],
+    'cac': [
+        { label: 'Marketing Spend', key: 'marketing', unit: 'currency' },
+        { label: 'Total Customers', key: 'customers', unit: 'number' }
+    ],
+    'ltv': [
+        { label: 'Monthly Revenue', key: 'monthlyRevenue', unit: 'currency' },
+        { label: 'Total Customers', key: 'customers', unit: 'number' },
+        { label: 'Churn Rate', key: 'churn', unit: 'percentage' }
+    ],
+    'churn': [
+        { label: 'Churn Rate', key: 'churn', unit: 'percentage' }
+    ],
+    'avg_cover': [
+        { label: 'Monthly Revenue', key: 'monthlyRevenue', unit: 'currency' },
+        { label: 'Total Customers', key: 'customers', unit: 'number' }
+    ],
+    'labor_cost': [
+        { label: 'Payroll', key: 'payroll', unit: 'currency' },
+        { label: 'Monthly Revenue', key: 'monthlyRevenue', unit: 'currency' }
+    ],
+    'avg_project': [
+        { label: 'Monthly Revenue', key: 'monthlyRevenue', unit: 'currency' },
+        { label: 'Total Customers', key: 'customers', unit: 'number' }
+    ]
+};
+
+export function KPIDetailModal({ kpi, isOpen, onClose, financialData, onUpdate }: KPIDetailModalProps) {
     if (!kpi) return null;
 
-    // Generate peer data based on history to make it look comparable
-    const chartData = kpi.history?.map((point) => ({
-        name: point.date,
-        You: point.value,
-        Peers: point.value * (1 + (Math.random() - 0.5) * 0.3) // Peer data varies by ±15%
-    }));
+    const [isEditing, setIsEditing] = useState(false);
+    const [editValues, setEditValues] = useState<Partial<FinancialData>>({});
+
+    // define benchmarks
+    const industryBenchmarks: Record<string, number> = {
+        'net_margin': 50, // Updated to 50% per user request for Prof Services example
+        'runway': 18,
+        'burn_rate': 5000, // Arbitrary low burn
+        'revenue_per_emp': 12500, // Monthly
+        'churn': 2,
+    };
+
+    const benchmarkValue = industryBenchmarks[kpi.id] !== undefined ? industryBenchmarks[kpi.id] : (kpi.value * 0.9);
+
+    const chartData = kpi.history?.map((point, i) => {
+        // Benchmark line with slight organic variance
+        const variance = (benchmarkValue * 0.05) * Math.sin(i);
+        return {
+            name: point.date,
+            You: point.value,
+            Peers: benchmarkValue + variance
+        };
+    });
+
+    const drivers = driverMap[kpi.id] || [];
+
+    const handleEditStart = () => {
+        const initialEdits: Partial<FinancialData> = {};
+        drivers.forEach(d => {
+            initialEdits[d.key] = financialData[d.key];
+        });
+        setEditValues(initialEdits);
+        setIsEditing(true);
+    };
+
+    const handleSave = () => {
+        onUpdate(editValues);
+        setIsEditing(false);
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[700px] bg-background/95 backdrop-blur-xl border-primary/20">
+            <DialogContent className="sm:max-w-[700px] bg-background/95 backdrop-blur-xl border-primary/20 max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <div className="flex items-center gap-2 mb-2">
                         <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
@@ -79,33 +160,84 @@ export function KPIDetailModal({ kpi, isOpen, onClose }: KPIDetailModalProps) {
                         </div>
                     </div>
 
-                    {/* Insights Section */}
+                    {/* Insights & Drivers Section */}
                     <div className="space-y-4">
+                        {drivers.length > 0 && (
+                            <div className="bg-card border border-border/50 p-4 rounded-xl">
+                                <div className="flex justify-between items-center mb-3">
+                                    <h5 className="text-sm font-semibold flex items-center gap-2">
+                                        <Edit3 className="w-4 h-4" /> Driving Factors
+                                    </h5>
+                                    {!isEditing && (
+                                        <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={handleEditStart}>Edit</Button>
+                                    )}
+                                </div>
+
+                                <div className="space-y-3">
+                                    {drivers.map((driver) => (
+                                        <div key={driver.key} className="space-y-1">
+                                            <Label className="text-xs text-muted-foreground">{driver.label}</Label>
+                                            {isEditing ? (
+                                                <Input
+                                                    type="number"
+                                                    value={editValues[driver.key] || ''}
+                                                    onChange={(e) => setEditValues({ ...editValues, [driver.key]: parseFloat(e.target.value) || 0 })}
+                                                    className="h-8 text-sm"
+                                                />
+                                            ) : (
+                                                <div className="font-mono text-sm font-medium">
+                                                    {formatValue(financialData[driver.key] as number, driver.unit === 'currency' ? 'currency' : driver.unit === 'percentage' ? 'percentage' : 'number')}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                    {isEditing && (
+                                        <div className="flex gap-2 pt-2">
+                                            <Button size="sm" className="w-full h-8" onClick={handleSave}>Save</Button>
+                                            <Button size="sm" variant="ghost" className="w-full h-8" onClick={() => setIsEditing(false)}>Cancel</Button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
                         <div className="bg-yellow-500/10 border border-yellow-500/20 p-4 rounded-xl">
                             <h5 className="text-sm font-semibold text-yellow-500 mb-1 flex items-center gap-2">
                                 <Info className="w-4 h-4" /> Insight
                             </h5>
                             <p className="text-xs text-muted-foreground leading-relaxed">
-                                Your {kpi.name} is performing better than 65% of peer SaaS companies in the {kpi.unit === 'currency' ? '$1M-$5M' : 'Series A'} bucket.
-                            </p>
-                        </div>
+                                {(() => {
+                                    // metric direction: true = higher is better, false = lower is better
+                                    const higherIsBetterMap: Record<string, boolean> = {
+                                        'net_margin': true,
+                                        'runway': true,
+                                        'burn_rate': false,
+                                        'revenue_per_emp': true,
+                                        'cac': false,
+                                        'ltv': true,
+                                        'churn': false,
+                                        // defaults to true if missing
+                                    };
 
-                        <div className="bg-card border border-border/50 p-4 rounded-xl">
-                            <h5 className="text-sm font-semibold mb-2">Benchmarks</h5>
-                            <div className="space-y-3 text-xs">
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Top 25% (Leaders)</span>
-                                    <span className="font-mono">{formatValue(kpi.benchmark.p75, kpi.unit)}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Median</span>
-                                    <span className="font-mono">{formatValue(kpi.benchmark.p50, kpi.unit)}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Bottom 25%</span>
-                                    <span className="font-mono">{formatValue(kpi.benchmark.p25, kpi.unit)}</span>
-                                </div>
-                            </div>
+                                    const higherIsBetter = higherIsBetterMap[kpi.id] !== undefined ? higherIsBetterMap[kpi.id] : true;
+                                    const isBetter = higherIsBetter ? (kpi.value >= benchmarkValue) : (kpi.value <= benchmarkValue);
+
+                                    // Calculate variance percentage
+                                    const diff = Math.abs((kpi.value - benchmarkValue) / benchmarkValue * 100);
+                                    const diffStr = diff.toFixed(1) + '%';
+
+                                    if (isBetter) {
+                                        return `Your ${kpi.name} is performing strongly, ${diffStr} better than the benchmark. You are in a good position relative to peers.`;
+                                    } else {
+                                        // Check if it's close (within 10%)
+                                        if (diff < 10) {
+                                            return `Your ${kpi.name} is close to the benchmark (${diffStr} variance). Consider optimizing your key drivers to surpass the industry average.`;
+                                        } else {
+                                            return `Your ${kpi.name} is lagging behind the industry benchmark by ${diffStr}. Requires attention to improve efficiency and standing.`;
+                                        }
+                                    }
+                                })()}
+                            </p>
                         </div>
                     </div>
                 </div>

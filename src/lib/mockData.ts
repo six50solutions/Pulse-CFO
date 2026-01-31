@@ -9,17 +9,45 @@ export const mockFinancialData: FinancialData = {
   customers: 1847,
   mrr: 485000,
   churn: 2.3,
+  employees: 5,
 };
 
 const generateHistory = (base: number, trend: 'up' | 'down' | 'stable') => {
+  if (base === 0) {
+    return Array.from({ length: 12 }, (_, i) => ({
+      date: new Date(2024, i, 1).toLocaleString('default', { month: 'short' }),
+      value: 0
+    }));
+  }
+
   return Array.from({ length: 12 }, (_, i) => {
-    const noise = (Math.random() - 0.5) * 0.1;
-    const factor = trend === 'up' ? 1 + (i * 0.02) : trend === 'down' ? 1 - (i * 0.02) : 1;
+    // Trend factor: up = increasing, down = decreasing
+    const trendFactor = trend === 'up'
+      ? 0.8 + (i * 0.035) // start lower, end at ~1.2
+      : trend === 'down'
+        ? 1.2 - (i * 0.035) // start higher, end at ~0.8
+        : 1;
+
+    const noise = (Math.random() - 0.5) * 0.15; // +/- 7.5% noise
+    const val = base * trendFactor * (1 + noise);
+
     return {
       date: new Date(2024, i, 1).toLocaleString('default', { month: 'short' }),
-      value: base * factor * (1 + noise)
+      value: Math.max(0, val)
     };
   });
+};
+
+const calculateTrend = (history: { value: number }[], currentValue: number) => {
+  if (history.length === 0 || currentValue === 0) return { direction: 'stable' as const, value: 0 };
+  const lastMonth = history[history.length - 1].value;
+  if (lastMonth === 0) return { direction: 'stable' as const, value: 0 };
+
+  const diff = ((currentValue - lastMonth) / lastMonth) * 100;
+  return {
+    direction: diff > 0.5 ? 'up' as const : diff < -0.5 ? 'down' as const : 'stable' as const,
+    value: parseFloat(Math.abs(diff).toFixed(1))
+  };
 };
 
 export const getUniversalKPIs = (data: FinancialData): KPI[] => {
@@ -37,8 +65,8 @@ export const getUniversalKPIs = (data: FinancialData): KPI[] => {
       name: 'Cash Runway',
       value: runway,
       unit: 'months',
-      trend: 'down',
-      trendValue: -0.5,
+      trend: calculateTrend(runwayHistory, runway).direction,
+      trendValue: calculateTrend(runwayHistory, runway).value,
       benchmark: { p25: 18, p50: 12, p75: 6 },
       status: runway < 6 && runway > 0 ? 'danger' : runway < 12 && runway > 0 ? 'warning' : 'success',
       description: 'Months until cash runs out',
@@ -50,8 +78,8 @@ export const getUniversalKPIs = (data: FinancialData): KPI[] => {
       name: 'Net Profit Margin',
       value: netMargin,
       unit: 'percentage',
-      trend: 'up',
-      trendValue: 2.1,
+      trend: calculateTrend(marginHistory, netMargin).direction,
+      trendValue: calculateTrend(marginHistory, netMargin).value,
       benchmark: { p25: 10, p50: 20, p75: 30 },
       status: netMargin < 10 ? 'warning' : 'success',
       description: 'Percentage of revenue left after all expenses',
@@ -63,8 +91,8 @@ export const getUniversalKPIs = (data: FinancialData): KPI[] => {
       name: 'Monthly Burn',
       value: burnRate,
       unit: 'currency',
-      trend: 'stable',
-      trendValue: 0,
+      trend: calculateTrend(generateHistory(burnRate, 'stable'), burnRate).direction,
+      trendValue: calculateTrend(generateHistory(burnRate, 'stable'), burnRate).value,
       benchmark: { p25: 300000, p50: 400000, p75: 500000 },
       status: 'success', // Context dependent
       description: 'Total monthly cash outflow',
@@ -175,6 +203,70 @@ export const getIndustryKPIs = (industry: Industry, data: FinancialData): KPI[] 
           history: generateHistory(data.monthlyRevenue === 0 ? 0 : 2.8, 'stable')
         }
       ];
+    case 'restaurant':
+      const avgCoverHistory = generateHistory(data.monthlyRevenue === 0 ? 0 : 45, 'stable');
+      const laborCostHistory = generateHistory(data.payroll === 0 ? 0 : 28, 'up');
+      return [
+        {
+          id: 'avg_cover',
+          name: 'Average Cover',
+          value: data.customers > 0 ? data.monthlyRevenue / data.customers : 0,
+          unit: 'currency',
+          trend: 'stable', // calculated actual would use history
+          trendValue: 1.2,
+          benchmark: { p25: 25, p50: 45, p75: 70 },
+          status: 'success',
+          description: 'Average revenue per guest',
+          definition: 'Total revenue divided by the number of guests served.',
+          history: avgCoverHistory
+        },
+        {
+          id: 'labor_cost',
+          name: 'Labor Cost %',
+          value: data.monthlyRevenue > 0 ? (data.payroll / data.monthlyRevenue) * 100 : 0,
+          unit: 'percentage',
+          trend: 'up',
+          trendValue: 2.5,
+          benchmark: { p25: 35, p50: 30, p75: 25 },
+          status: (data.monthlyRevenue > 0 && (data.payroll / data.monthlyRevenue) * 100 > 32) ? 'warning' : 'success',
+          description: 'Payroll as % of Sales',
+          definition: 'Total labor costs divided by gross sales. Critical metric for hospitality.',
+          history: laborCostHistory
+        }
+      ];
+
+    case 'trades':
+    case 'professional_services':
+      const projectValueHistory = generateHistory(data.monthlyRevenue === 0 ? 0 : 3500, 'up');
+      return [
+        {
+          id: 'avg_project',
+          name: 'Avg Project Value',
+          value: data.customers > 0 ? data.monthlyRevenue / data.customers : 0,
+          unit: 'currency',
+          trend: 'up',
+          trendValue: 4.8,
+          benchmark: { p25: 1500, p50: 3000, p75: 5000 },
+          status: 'success',
+          description: 'Average revenue per job',
+          definition: 'Total revenue divided by number of active jobs/invoices.',
+          history: projectValueHistory
+        },
+        {
+          id: 'revenue_per_emp',
+          name: 'Rev / Employee',
+          value: data.monthlyRevenue > 0 ? data.monthlyRevenue / (data.employees || 5) : 0,
+          unit: 'currency',
+          trend: 'stable',
+          trendValue: 0,
+          benchmark: { p25: 10000, p50: 15000, p75: 20000 },
+          status: 'success',
+          description: 'Revenue per Employee',
+          definition: 'Monthly revenue divided by total headcount. Measure of efficiency.',
+          history: generateHistory(data.monthlyRevenue / (data.employees || 5), 'stable')
+        }
+      ];
+
     default:
       return [];
   }

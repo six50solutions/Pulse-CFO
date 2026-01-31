@@ -8,6 +8,8 @@ import {
   mockReadinessScores,
   industryLabels
 } from '@/lib/mockData';
+import { calculateHealthScores } from '@/lib/healthLogic';
+import { supabase } from '@/integrations/supabase/client';
 import { DashboardHeader } from './DashboardHeader';
 import { ExecutiveSummary } from './ExecutiveSummary';
 import { KPICard } from './KPICard';
@@ -15,22 +17,39 @@ import { AIInsightsPanel } from './AIInsightsPanel';
 import { HealthGauge } from './HealthGauge';
 import { ScenarioSimulator } from './ScenarioSimulator';
 import { useAIInsights } from '@/hooks/useAIInsights';
-import { LayoutGrid, Gauge, Brain, Calculator, Banknote } from 'lucide-react';
+import { LayoutGrid, Gauge, Brain, Calculator, Banknote, TrendingUp } from 'lucide-react';
 import { CFOAgent } from './CFOAgent';
 import { toast } from 'sonner';
 import { CashCommandCenter } from '@/components/cash/CashCommandCenter';
 import { DataReviewModal } from './DataReviewModal';
+import { ForecastView } from './ForecastView';
 
 interface DashboardProps {
   profile: BusinessProfile;
   initialData?: FinancialData;
+  previousData?: FinancialData;
   onSignOut?: () => Promise<void>;
   userEmail?: string;
+  onSwitchCompany?: (id: string) => void;
+  onAddCompany?: () => void;
+  onUpdateProfile?: (profile: BusinessProfile) => void;
+  onDeleteCompany?: () => void;
 }
 
-export function Dashboard({ profile, initialData, onSignOut, userEmail }: DashboardProps) {
-  const [activeTab, setActiveTab] = useState('overview');
+export function Dashboard({
+  profile,
+  initialData,
+  previousData,
+  onSignOut,
+  userEmail,
+  onSwitchCompany,
+  onAddCompany,
+  onUpdateProfile,
+  onDeleteCompany
+}: DashboardProps) {
+  // ...
   const [financialData, setFinancialData] = useState<FinancialData>(initialData || mockFinancialData);
+  const [activeTab, setActiveTab] = useState('overview');
 
   // Data Review State
   const [isReviewOpen, setIsReviewOpen] = useState(false);
@@ -39,6 +58,9 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
   const universalKPIs = getUniversalKPIs(financialData);
   const industryKPIs = getIndustryKPIs(profile.industry, financialData);
 
+  // Dynamic Health Scores
+  const readinessScores = calculateHealthScores(financialData, previousData);
+
   const { insights, isLoading, generateInsights } = useAIInsights({
     profile,
     financialData,
@@ -46,10 +68,10 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
     industryKPIs,
   });
 
-  // Auto-generate insights on first load
-  useEffect(() => {
-    generateInsights();
-  }, [financialData]);
+  // Auto-generate insights on first load - DISABLED per user request
+  // useEffect(() => {
+  //   generateInsights();
+  // }, [financialData]);
 
   // Triggered when CSV or manual entry loads NEW data
   const handleDataUpload = (newData: FinancialData) => {
@@ -58,8 +80,54 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
   };
 
   // Triggered when user confirms data in the modal
-  const handleDataConfirm = (confirmedData: FinancialData) => {
+  const handleDataConfirm = async (confirmedData: FinancialData) => {
     setFinancialData(confirmedData);
+
+    // Persist employee count if changed
+    if (profile.id) {
+      try {
+        // Update company employees
+        if (confirmedData.employees !== profile.employeeCount) {
+          await supabase.from('companies').update({
+            employee_count: confirmedData.employees.toString()
+          }).eq('id', profile.id);
+
+          // Update local profile state
+          if (onUpdateProfile) {
+            onUpdateProfile({ ...profile, employeeCount: confirmedData.employees });
+          }
+        }
+
+        // Save financial record
+        const { error } = await supabase.from('financial_records').insert({
+          company_id: profile.id,
+          period_start: new Date().toISOString(), // Use current date for now, or add period selection later
+          monthly_revenue: confirmedData.monthlyRevenue,
+          monthly_expenses: confirmedData.monthlyExpenses,
+          cash_balance: confirmedData.cashBalance,
+          payroll: confirmedData.payroll,
+          inventory: confirmedData.inventory,
+          customers: confirmedData.customers,
+          mrr: confirmedData.mrr,
+          churn: confirmedData.churn,
+          marketing: confirmedData.marketing,
+          software: confirmedData.software,
+          cogs: confirmedData.cogs,
+        });
+
+        if (error) throw error;
+
+        // If success, we could refresh data, but we already set local state.
+        // But we should update previousData if we want trends to be accurate next time?
+        // Actually, for this session, just saving is enough.
+
+      } catch (e: any) {
+        console.error("Failed to save data", e);
+        toast.error("Failed to save changes: " + e.message);
+        return; // Stop success toast if failed
+      }
+    }
+
     toast.success('Dashboard updated successfully');
   };
 
@@ -71,6 +139,11 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
         onDataUpload={handleDataUpload}
         onSignOut={onSignOut}
         userEmail={userEmail}
+        onSwitchCompany={onSwitchCompany}
+        onAddCompany={onAddCompany}
+        onUpdateProfile={onUpdateProfile}
+        onDeleteCompany={onDeleteCompany}
+        onNavigate={setActiveTab}
       />
 
       {pendingData && (
@@ -84,7 +157,7 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
       )}
 
       <main className="container mx-auto px-6 py-8">
-        <ExecutiveSummary data={financialData} />
+        <ExecutiveSummary data={financialData} previousData={previousData} />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="bg-secondary/50 p-1">
@@ -99,6 +172,10 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
             <TabsTrigger value="cash" className="gap-2">
               <Banknote className="w-4 h-4" />
               Cash
+            </TabsTrigger>
+            <TabsTrigger value="forecast" className="gap-2">
+              <TrendingUp className="w-4 h-4" />
+              Forecast
             </TabsTrigger>
             <TabsTrigger value="insights" className="gap-2">
               <Brain className="w-4 h-4" />
@@ -119,7 +196,13 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                 {universalKPIs.map((kpi, index) => (
-                  <KPICard key={kpi.id} kpi={kpi} delay={index * 50} />
+                  <KPICard
+                    key={kpi.id}
+                    kpi={kpi}
+                    delay={index * 50}
+                    financialData={financialData}
+                    onUpdate={(updates) => setFinancialData(prev => ({ ...prev, ...updates }))}
+                  />
                 ))}
               </div>
             </section>
@@ -132,7 +215,13 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                 {industryKPIs.map((kpi, index) => (
-                  <KPICard key={kpi.id} kpi={kpi} delay={(index + 10) * 50} />
+                  <KPICard
+                    key={kpi.id}
+                    kpi={kpi}
+                    delay={(index + 10) * 50}
+                    financialData={financialData}
+                    onUpdate={(updates) => setFinancialData(prev => ({ ...prev, ...updates }))}
+                  />
                 ))}
               </div>
             </section>
@@ -142,10 +231,19 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
             <CashCommandCenter financialData={financialData} profile={profile} />
           </TabsContent>
 
+          <TabsContent value="forecast" className="space-y-6">
+            <ForecastView baseData={financialData} />
+          </TabsContent>
+
           <TabsContent value="readiness" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {mockReadinessScores.map((score, index) => (
-                <HealthGauge key={score.name} score={score} delay={index * 100} />
+              {readinessScores.map((score, index) => (
+                <HealthGauge
+                  key={score.name}
+                  score={score}
+                  delay={index * 100}
+                  onClick={() => setIsReviewOpen(true)}
+                />
               ))}
             </div>
 
@@ -174,8 +272,13 @@ export function Dashboard({ profile, initialData, onSignOut, userEmail }: Dashbo
                 showRefreshButton
               />
               <div className="space-y-6">
-                {mockReadinessScores.map((score, index) => (
-                  <HealthGauge key={score.name} score={score} delay={index * 100} />
+                {readinessScores.map((score, index) => (
+                  <HealthGauge
+                    key={score.name}
+                    score={score}
+                    delay={index * 100}
+                    onClick={() => setIsReviewOpen(true)}
+                  />
                 ))}
               </div>
             </div>

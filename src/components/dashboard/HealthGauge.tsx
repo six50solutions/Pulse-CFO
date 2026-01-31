@@ -7,9 +7,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 interface HealthGaugeProps {
   score: ReadinessScore;
   delay?: number;
+  onClick?: () => void;
 }
 
-export function HealthGauge({ score, delay = 0 }: HealthGaugeProps) {
+export function HealthGauge({ score, delay = 0, onClick }: HealthGaugeProps) {
   const getScoreColor = (value: number) => {
     if (value >= 80) return 'text-success';
     if (value >= 60) return 'text-primary';
@@ -27,15 +28,19 @@ export function HealthGauge({ score, delay = 0 }: HealthGaugeProps) {
   return (
     <Card
       variant="glass"
-      className="p-5 opacity-0 animate-slide-up"
+      className={cn(
+        "p-5 opacity-0 animate-slide-up transition-all duration-300",
+        onClick && "cursor-pointer hover:scale-[1.02] hover:shadow-lg hover:border-primary/30"
+      )}
       style={{ animationDelay: `${delay}ms`, animationFillMode: 'forwards' }}
+      onClick={onClick}
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold text-sm">{score.name}</h3>
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className={cn('text-2xl font-bold font-mono cursor-help', getScoreColor(score.score))}>
+              <span className={cn('text-2xl font-bold font-mono', getScoreColor(score.score))}>
                 {score.score}
               </span>
             </TooltipTrigger>
@@ -52,6 +57,7 @@ export function HealthGauge({ score, delay = 0 }: HealthGaugeProps) {
                   </li>
                 ))}
               </ul>
+              {onClick && <p className="mt-2 text-xs text-primary font-medium">Click to update inputs</p>}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Building2, Users, DollarSign, ArrowRight, Sparkles } from 'lucide-react';
+import { Building2, Users, DollarSign, ArrowRight, Sparkles, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { BusinessProfile, Industry, BusinessModel, RevenueRange, EmployeeRange } from '@/types';
 import { industryLabels } from '@/lib/mockData';
 
@@ -50,6 +52,11 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
   const steps = [
     {
+      title: 'Tell us about your company',
+      subtitle: 'Basic details to personalize your workspace',
+      icon: FileText,
+    },
+    {
       title: 'What industry are you in?',
       subtitle: 'This helps us load the right KPIs and benchmarks',
       icon: Building2,
@@ -76,22 +83,21 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
       setStep(step + 1);
     } else {
       const strategy: DataStrategy = profile.dataSetupOption === 'start_fresh' ? 'fresh' : 'demo';
-      onComplete({
-        ...profile,
-        companyName: 'Your Company',
-      } as BusinessProfile, strategy);
+      onComplete(profile as BusinessProfile, strategy);
     }
   };
 
   const canProceed = () => {
     switch (step) {
       case 0:
-        return !!profile.industry;
+        return !!profile.companyName;
       case 1:
-        return !!profile.revenueRange && !!profile.employeeCount;
+        return !!profile.industry;
       case 2:
-        return !!profile.businessModel;
+        return !!profile.revenueRange && !!profile.employeeCount;
       case 3:
+        return !!profile.businessModel;
+      case 4:
         return !!profile.dataSetupOption;
       default:
         return false;
@@ -123,7 +129,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
         {/* Progress Indicator */}
         <div className="flex items-center justify-center gap-2 mb-8">
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2, 3, 4].map((i) => (
             <div
               key={i}
               className={`h-1.5 rounded-full transition-all duration-300 ${i === step
@@ -162,6 +168,38 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
               </div>
 
               {step === 0 && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="companyName">Company Name *</Label>
+                    <Input
+                      id="companyName"
+                      placeholder="Acme Corp"
+                      value={profile.companyName || ''}
+                      onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address (Optional)</Label>
+                    <Input
+                      id="address"
+                      placeholder="123 Business Rd, City, State"
+                      value={profile.address || ''}
+                      onChange={(e) => setProfile({ ...profile, address: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ein">EIN / Tax ID (Optional)</Label>
+                    <Input
+                      id="ein"
+                      placeholder="XX-XXXXXXX"
+                      value={profile.ein || ''}
+                      onChange={(e) => setProfile({ ...profile, ein: e.target.value })}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {step === 1 && (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {industries.map((industry) => (
                     <button
@@ -181,7 +219,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 </div>
               )}
 
-              {step === 1 && (
+              {step === 2 && (
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-medium mb-3">
@@ -206,29 +244,23 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-3">
-                      Team Size
+                      Number of Employees
                     </label>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {employeeRanges.map((range) => (
-                        <button
-                          key={range.value}
-                          onClick={() =>
-                            setProfile({ ...profile, employeeCount: range.value })
-                          }
-                          className={`p-3 rounded-lg border text-sm font-medium transition-all duration-200 ${profile.employeeCount === range.value
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'border-border bg-secondary/30 hover:bg-secondary/50'
-                            }`}
-                        >
-                          {range.label}
-                        </button>
-                      ))}
-                    </div>
+                    <Input
+                      type="number"
+                      placeholder="Enter exact number of employees"
+                      value={profile.employeeCount || ''}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value);
+                        setProfile({ ...profile, employeeCount: isNaN(val) ? undefined : val });
+                      }}
+                      className="bg-secondary/30 border-border focus:border-primary/50"
+                    />
                   </div>
                 </div>
               )}
 
-              {step === 2 && (
+              {step === 3 && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {businessModels.map((model) => (
                     <button
@@ -252,7 +284,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                 </div>
               )}
 
-              {step === 3 && (
+              {step === 4 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <button
                     onClick={() => setProfile({ ...profile, dataSetupOption: 'start_fresh' })}

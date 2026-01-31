@@ -1,5 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -28,7 +26,7 @@ While you have the cash now, this dips into your safety buffer.
 **Better approach:** Wait until MRR hits $500k or hire a contractor first."
 `;
 
-serve(async (req) => {
+Deno.serve(async (req) => {
     if (req.method === "OPTIONS") {
         return new Response("ok", { headers: corsHeaders });
     }
@@ -36,6 +34,7 @@ serve(async (req) => {
     try {
         const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
         if (!GEMINI_API_KEY) {
+            console.error("GEMINI_API_KEY is missing");
             throw new Error("GEMINI_API_KEY is not configured");
         }
 
@@ -90,20 +89,26 @@ serve(async (req) => {
 
         if (!response.ok) {
             const error = await response.text();
+            console.error("Gemini API Error:", error);
             throw new Error(`Gemini API Error: ${error}`);
         }
 
         const data = await response.json();
-        const reply = data.candidates[0].content.parts[0].text;
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!reply) {
+            console.error("Invalid Gemini response format", data);
+            throw new Error("Invalid response from AI model");
+        }
 
         return new Response(JSON.stringify({ reply }), {
             status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
 
-    } catch (error) {
-        console.error("Error:", error);
-        return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }), {
+    } catch (error: any) {
+        console.error("Error in chat-cfo:", error);
+        return new Response(JSON.stringify({ error: error.message }), {
             status: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Sparkles, Bell, Settings, FileText, LogOut, User, DollarSign, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,15 +14,38 @@ import { industryLabels } from '@/lib/mockData';
 import { FinancialDataUpload } from './FinancialDataUpload';
 import { toast } from 'sonner';
 
+import { CompanySwitcher } from './CompanySwitcher';
+import { CompanySettingsModal } from './CompanySettingsModal';
+import { Six50Logo } from '../Six50Logo';
+
 interface DashboardHeaderProps {
   profile: BusinessProfile;
   financialData: FinancialData;
   onDataUpload: (data: FinancialData) => void;
-  onSignOut?: () => Promise<void>;
+  onSignOut?: () => void;
   userEmail?: string;
+  onSwitchCompany?: (id: string) => void;
+  onAddCompany?: () => void;
+  onUpdateProfile?: (profile: BusinessProfile) => void;
+  onNavigate?: (tab: string) => void;
+  onDeleteCompany?: () => void;
 }
 
-export function DashboardHeader({ profile, financialData, onDataUpload, onSignOut, userEmail }: DashboardHeaderProps) {
+export function DashboardHeader({
+  profile,
+  financialData,
+  onDataUpload,
+  onSignOut,
+  userEmail,
+  onSwitchCompany,
+  onAddCompany,
+  onUpdateProfile,
+  onDeleteCompany,
+  onNavigate
+}: DashboardHeaderProps) {
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [showNotificationDetails, setShowNotificationDetails] = useState<string | null>(null);
+
   const handleSignOut = async () => {
     if (onSignOut) {
       await onSignOut();
@@ -29,22 +53,47 @@ export function DashboardHeader({ profile, financialData, onDataUpload, onSignOu
     }
   };
 
+  const handleNotificationClick = (type: string, targetTab: string, detail: string) => {
+    // If onNavigate provided, go to tab
+    if (onNavigate) {
+      onNavigate(targetTab);
+      toast.info("Navigating to relevant section...");
+    } else {
+      toast.info(detail);
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border">
-      <div className="container mx-auto px-6 h-16 flex items-center justify-between">
+      <div className="container mx-auto px-6 h-64 flex items-center justify-between">
         {/* Left side - Logo and Industry */}
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-primary" />
+          <div
+            className="flex flex-col items-center cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => window.location.href = '/'}
+          >
+            <img src="/pulse-icon-only.png" alt="Pulse CFO" className="h-24 w-auto object-contain" />
+            <div className="flex items-center gap-2 -mt-4">
+              <span className="text-4xl font-bold text-sky-500 tracking-tight">Pulse</span>
+              <span className="text-4xl font-bold text-green-500 tracking-tight">CFO</span>
             </div>
-            <div>
-              <span className="font-bold text-lg tracking-tight">Pulse</span>
-              <span className="hidden sm:inline text-muted-foreground text-sm ml-2">
-                AI CFO
-              </span>
+            <div className="flex items-center gap-1.5 opacity-70 mt-1">
+              <span className="text-[11px] font-medium text-muted-foreground">A</span>
+              <Six50Logo className="h-4 w-auto text-foreground" />
+              <span className="text-[11px] font-medium text-muted-foreground">company</span>
             </div>
           </div>
+
+          <div className="h-12 w-px bg-border/50 mx-2" />
+
+          {onSwitchCompany && (
+            <CompanySwitcher
+              currentCompanyName={profile.companyName}
+              onCompanyChange={onSwitchCompany}
+              onAddCompany={onAddCompany}
+            />
+          )}
+
           <div className="hidden md:block h-6 w-px bg-border" />
           <div className="hidden md:block">
             <span className="text-sm text-muted-foreground">
@@ -80,22 +129,30 @@ export function DashboardHeader({ profile, financialData, onDataUpload, onSignOu
             <DropdownMenuContent align="end" className="w-80">
               <DropdownMenuLabel>Notifications</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="flex flex-col items-start gap-1 p-3 cursor-pointer">
-                <div className="flex items-center gap-2 font-medium text-primary">
+              <DropdownMenuItem
+                className="flex flex-col items-start gap-1 p-3 cursor-pointer hover:bg-accent focus:bg-accent"
+                onClick={() => handleNotificationClick('runway', 'cash', 'Cash runway is low (under 6 months). Review expenses in the Cash Tab.')}
+              >
+                <div className="flex items-center gap-2 font-medium text-destructive">
                   <Shield className="w-4 h-4" />
                   Runway Alert
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Cash runway has dropped below 6 months. Consider reducing burn.
+                  Cash runway has dropped below 6 months. Tap to review Cash flow.
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem className="flex flex-col items-start gap-1 p-3 cursor-pointer">
-                <div className="flex items-center gap-2 font-medium">
-                  <DollarSign className="w-4 h-4" />
-                  Revenue Milestone
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Congratulations! MRR crossed $500k this month.
+              <DropdownMenuItem
+                className="flex flex-col items-start gap-1 p-3 cursor-pointer hover:bg-accent focus:bg-accent"
+                onClick={() => handleNotificationClick('revenue', 'overview', 'Revenue target hit! Check the Overview tab for details.')}
+              >
+                <div className="flex flex-col items-start gap-1 p-3 cursor-pointer">
+                  <div className="flex items-center gap-2 font-medium text-green-600">
+                    <DollarSign className="w-4 h-4" />
+                    Revenue Milestone
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Congratulations! MRR crossed $500k this month. View KPIs.
+                  </div>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -122,7 +179,7 @@ export function DashboardHeader({ profile, financialData, onDataUpload, onSignOu
                   <DropdownMenuSeparator />
                 </>
               )}
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsSettingsOpen(true)}>
                 <User className="w-4 h-4 mr-2" />
                 Profile Settings
               </DropdownMenuItem>
@@ -132,8 +189,8 @@ export function DashboardHeader({ profile, financialData, onDataUpload, onSignOu
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {onSignOut && (
-                <DropdownMenuItem 
-                  onClick={handleSignOut} 
+                <DropdownMenuItem
+                  onClick={handleSignOut}
                   className="text-destructive focus:text-destructive"
                 >
                   <LogOut className="w-4 h-4 mr-2" />
@@ -144,6 +201,18 @@ export function DashboardHeader({ profile, financialData, onDataUpload, onSignOu
           </DropdownMenu>
         </div>
       </div>
-    </header>
+
+      {
+        onUpdateProfile && onDeleteCompany && (
+          <CompanySettingsModal
+            isOpen={isSettingsOpen}
+            onOpenChange={setIsSettingsOpen}
+            profile={profile}
+            onUpdate={onUpdateProfile}
+            onDelete={onDeleteCompany}
+          />
+        )
+      }
+    </header >
   );
 }

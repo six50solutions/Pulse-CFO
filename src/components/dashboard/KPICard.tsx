@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { KPI } from '@/types';
+import { KPI, FinancialData } from '@/types';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { KPIDetailModal } from './KPIDetailModal';
@@ -12,9 +12,11 @@ import { formatValue } from '@/lib/formatUtils';
 interface KPICardProps {
   kpi: KPI;
   delay?: number;
+  financialData: FinancialData;
+  onUpdate: (updates: Partial<FinancialData>) => void;
 }
 
-export function KPICard({ kpi, delay = 0 }: KPICardProps) {
+export function KPICard({ kpi, delay = 0, financialData, onUpdate }: KPICardProps) {
   // Local function removed in favor of utility
 
   const getBenchmarkPosition = () => {
@@ -43,7 +45,13 @@ export function KPICard({ kpi, delay = 0 }: KPICardProps) {
 
   return (
     <>
-      <KPIDetailModal kpi={kpi} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <KPIDetailModal
+        kpi={kpi}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        financialData={financialData}
+        onUpdate={onUpdate}
+      />
       <Card
         variant={kpi.status === 'success' ? 'success' : kpi.status === 'warning' ? 'warning' : 'danger'}
         className={cn(
