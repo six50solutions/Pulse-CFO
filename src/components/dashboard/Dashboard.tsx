@@ -201,7 +201,10 @@ export function Dashboard({
                     kpi={kpi}
                     delay={index * 50}
                     financialData={financialData}
-                    onUpdate={(updates) => setFinancialData(prev => ({ ...prev, ...updates }))}
+                    onUpdate={(updates) => {
+                      const newData = { ...financialData, ...updates };
+                      handleDataConfirm(newData);
+                    }}
                   />
                 ))}
               </div>
@@ -220,7 +223,10 @@ export function Dashboard({
                     kpi={kpi}
                     delay={(index + 10) * 50}
                     financialData={financialData}
-                    onUpdate={(updates) => setFinancialData(prev => ({ ...prev, ...updates }))}
+                    onUpdate={(updates) => {
+                      const newData = { ...financialData, ...updates };
+                      handleDataConfirm(newData);
+                    }}
                   />
                 ))}
               </div>
