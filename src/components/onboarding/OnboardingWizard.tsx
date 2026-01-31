@@ -248,6 +248,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
                     </label>
                     <Input
                       type="number"
+                      step="1"
                       placeholder="Enter exact number of employees"
                       value={profile.employeeCount || ''}
                       onChange={(e) => {

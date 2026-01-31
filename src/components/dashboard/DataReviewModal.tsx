@@ -25,7 +25,15 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
     }, [initialData, isOpen]);
 
     const handleChange = (field: keyof FinancialData, value: string) => {
-        let numValue = parseFloat(value);
+        let numValue: number;
+
+        // Force integer for count-based metrics
+        if (field === 'employees' || field === 'customers') {
+            numValue = parseInt(value);
+        } else {
+            numValue = parseFloat(value);
+        }
+
         if (isNaN(numValue)) {
             numValue = 0;
         }
@@ -135,6 +143,7 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
                             </Label>
                             <Input
                                 type="number"
+                                step="1"
                                 value={data.employees || ''}
                                 onChange={(e) => handleChange('employees', e.target.value)}
                             />
@@ -178,6 +187,7 @@ export function DataReviewModal({ isOpen, onOpenChange, initialData, onConfirm, 
                                 </Label>
                                 <Input
                                     type="number"
+                                    step="1"
                                     value={data.customers || ''}
                                     onChange={(e) => handleChange('customers', e.target.value)}
                                 />

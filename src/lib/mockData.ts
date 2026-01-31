@@ -12,15 +12,23 @@ export const mockFinancialData: FinancialData = {
   employees: 5,
 };
 
-const generateHistory = (base: number, trend: 'up' | 'down' | 'stable') => {
+const generateHistory = (base: number, trend: 'up' | 'down' | 'stable', months: number = 1) => {
+  // If months is 1, return single point (Current Reality)
+  if (months === 1) {
+    return [{
+      date: new Date().toLocaleString('default', { month: 'short' }),
+      value: base
+    }];
+  }
+
   if (base === 0) {
-    return Array.from({ length: 12 }, (_, i) => ({
+    return Array.from({ length: months }, (_, i) => ({
       date: new Date(2024, i, 1).toLocaleString('default', { month: 'short' }),
       value: 0
     }));
   }
 
-  return Array.from({ length: 12 }, (_, i) => {
+  return Array.from({ length: months }, (_, i) => {
     // Trend factor: up = increasing, down = decreasing
     const trendFactor = trend === 'up'
       ? 0.8 + (i * 0.035) // start lower, end at ~1.2
@@ -237,15 +245,20 @@ export const getIndustryKPIs = (industry: Industry, data: FinancialData): KPI[] 
 
     case 'trades':
     case 'professional_services':
-      const projectValueHistory = generateHistory(data.monthlyRevenue === 0 ? 0 : 3500, 'up');
+      const avgProjectValue = data.customers > 0 ? data.monthlyRevenue / data.customers : 0;
+      // Generate history based on ACTUAL value, not hardcoded 3500
+      // Simulate a stable or slightly increasing trend for realism if data exists
+      const projectValueHistory = generateHistory(avgProjectValue, avgProjectValue > 0 ? 'up' : 'stable');
+
       return [
         {
           id: 'avg_project',
           name: 'Avg Project Value',
-          value: data.customers > 0 ? data.monthlyRevenue / data.customers : 0,
+          value: avgProjectValue,
           unit: 'currency',
-          trend: 'up',
-          trendValue: 4.8,
+          // Calculate trend dynamically based on the generated history vs current value
+          trend: calculateTrend(projectValueHistory, avgProjectValue).direction,
+          trendValue: calculateTrend(projectValueHistory, avgProjectValue).value,
           benchmark: { p25: 1500, p50: 3000, p75: 5000 },
           status: 'success',
           description: 'Average revenue per job',

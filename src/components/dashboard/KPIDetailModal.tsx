@@ -7,12 +7,13 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { KPI, FinancialData } from "@/types";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Badge } from "@/components/ui/badge";
 import { Info, TrendingUp, Edit3 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
 
 interface KPIDetailModalProps {
@@ -78,9 +79,46 @@ export function KPIDetailModal({ kpi, isOpen, onClose, financialData, onUpdate }
         'burn_rate': 5000, // Arbitrary low burn
         'revenue_per_emp': 12500, // Monthly
         'churn': 2,
+        // 'avg_project' removed from here to be handled dynamically below
     };
 
-    const benchmarkValue = industryBenchmarks[kpi.id] !== undefined ? industryBenchmarks[kpi.id] : (kpi.value * 0.9);
+    let benchmarkValue = industryBenchmarks[kpi.id];
+
+    // Dynamic benchmarks based on revenue/scale
+    if (kpi.id === 'avg_project') {
+        // Base $2,000 + 1% of revenue. 
+        benchmarkValue = 2000 + (financialData.monthlyRevenue * 0.01);
+    }
+    else if (kpi.id === 'burn_rate') {
+        // Benchmark: Burn should be sustainable. 
+        // If Revenue > Expenses, Benchmark = Revenue * 0.8 (20% margin target).
+        // If Burning, Benchmark = Expenses * 0.85 (Target 15% reduction).
+        if (financialData.monthlyRevenue > financialData.monthlyExpenses) {
+            benchmarkValue = financialData.monthlyRevenue * 0.8;
+        } else {
+            benchmarkValue = financialData.monthlyExpenses * 0.85;
+        }
+    }
+    else if (kpi.id === 'aov' || kpi.id === 'avg_cover') {
+        // Target 15% better than current average
+        const currentAvg = financialData.customers > 0 ? financialData.monthlyRevenue / financialData.customers : 0;
+        benchmarkValue = currentAvg * 1.15;
+    }
+    else if (kpi.id === 'cac') {
+        // CAC should be LTV / 3. 
+        // Approx LTV = (Rev/Cust) / Churn%
+        const arpu = financialData.customers > 0 ? financialData.monthlyRevenue / financialData.customers : 0;
+        const churnRate = (financialData.churn || 2.5) / 100;
+        const ltv = (arpu > 0 && churnRate > 0) ? arpu / churnRate : 0;
+        benchmarkValue = ltv > 0 ? ltv / 3 : 150; // default to 150 if calc fails
+    }
+
+    // Fallback if still undefined
+    if (benchmarkValue === undefined) {
+        benchmarkValue = kpi.value * 0.9;
+    }
+
+    const [showForecast, setShowForecast] = useState(false);
 
     const chartData = kpi.history?.map((point, i) => {
         // Benchmark line with slight organic variance
@@ -88,9 +126,30 @@ export function KPIDetailModal({ kpi, isOpen, onClose, financialData, onUpdate }
         return {
             name: point.date,
             You: point.value,
+            Forecast: null, // No forecast on historical actuals
             Peers: benchmarkValue + variance
         };
     });
+
+    // Add forecast points if enabled
+    if (showForecast && kpi.history && kpi.history.length > 0) {
+        const lastPoint = kpi.history[kpi.history.length - 1];
+        const lastValue = lastPoint.value;
+        const growthRate = 0.05; // 5% monthly growth
+
+        for (let i = 1; i <= 6; i++) {
+            const forecastVal = lastValue * Math.pow(1 + growthRate, i);
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + i);
+
+            chartData?.push({
+                name: nextMonth.toLocaleString('default', { month: 'short' }),
+                You: null, // No actuals for future
+                Forecast: forecastVal,
+                Peers: benchmarkValue // Benchmark stays flat/consistent
+            });
+        }
+    }
 
     const drivers = driverMap[kpi.id] || [];
 
@@ -116,6 +175,10 @@ export function KPIDetailModal({ kpi, isOpen, onClose, financialData, onUpdate }
                         <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
                             {kpi.unit === 'currency' ? 'Financial Health' : 'Efficiency Metric'}
                         </Badge>
+                        <div className="ml-auto flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground font-medium">Show Forecast</span>
+                            <Switch checked={showForecast} onCheckedChange={setShowForecast} />
+                        </div>
                     </div>
                     <DialogTitle className="text-2xl font-bold flex items-center gap-2">
                         {kpi.name}
@@ -136,7 +199,13 @@ export function KPIDetailModal({ kpi, isOpen, onClose, financialData, onUpdate }
                             Performance vs Peers (Last 12 Months)
                         </h4>
                         <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={chartData}>
+                            <AreaChart data={chartData}>
+                                <defs>
+                                    <linearGradient id="colorYou" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
                                 <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
                                 <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
                                 <YAxis hide />
@@ -146,13 +215,41 @@ export function KPIDetailModal({ kpi, isOpen, onClose, financialData, onUpdate }
                                     formatter={(value: number) => [formatValue(value, kpi.unit), '']}
                                     labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
                                 />
-                                <Line name="You" type="monotone" dataKey="You" stroke="hsl(var(--primary))" strokeWidth={3} dot={false} activeDot={{ r: 6 }} />
-                                <Line name="Peer Average" type="monotone" dataKey="Peers" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="5 5" dot={false} />
-                            </LineChart>
+                                <Area
+                                    type="monotone"
+                                    dataKey="You"
+                                    stroke="hsl(var(--primary))"
+                                    fillOpacity={1}
+                                    fill="url(#colorYou)"
+                                    strokeWidth={3}
+                                    connectNulls={true}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="Forecast"
+                                    stroke="hsl(var(--primary))"
+                                    fill="none"
+                                    strokeWidth={2}
+                                    strokeDasharray="5 5"
+                                    connectNulls={true}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="Peers"
+                                    stroke="hsl(var(--muted-foreground))"
+                                    fill="none"
+                                    strokeWidth={2}
+                                    strokeDasharray="3 3"
+                                    connectNulls={true}
+                                />
+                            </AreaChart>
                         </ResponsiveContainer>
                         <div className="flex justify-center gap-6 mt-2 text-xs text-muted-foreground">
                             <div className="flex items-center gap-2">
                                 <div className="w-3 h-3 rounded-full bg-primary" /> You
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <div className="w-10 h-[1px] bg-primary border-t border-dashed" /> Forecast
                             </div>
                             <div className="flex items-center gap-2">
                                 <div className="w-3 h-3 rounded-full bg-muted-foreground opacity-50" /> Peer Average
