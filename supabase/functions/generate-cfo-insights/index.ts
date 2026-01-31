@@ -5,6 +5,87 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Type definitions for request validation
+interface KPI {
+  name: string;
+  value: number;
+  unit: string;
+  trend: string;
+  trendValue: number;
+  benchmark: { p25: number; p50: number; p75: number };
+  status: string;
+}
+
+interface ValidatedRequestBody {
+  companyName: string;
+  industry: string;
+  businessModel: string;
+  revenueRange: string;
+  employeeCount: string;
+  financialData: {
+    monthlyRevenue: number;
+    monthlyExpenses: number;
+    cashBalance: number;
+    payroll: number;
+  };
+  universalKPIs: KPI[];
+  industryKPIs: KPI[];
+}
+
+// Validate and sanitize request body
+function validateAndSanitizeRequest(rawBody: unknown): ValidatedRequestBody {
+  if (!rawBody || typeof rawBody !== 'object') {
+    throw new Error('Request body must be an object');
+  }
+
+  const body = rawBody as Record<string, unknown>;
+
+  // Validate required string fields
+  const requiredStrings = ['companyName', 'industry', 'businessModel', 'revenueRange', 'employeeCount'];
+  for (const field of requiredStrings) {
+    if (typeof body[field] !== 'string' || !body[field]) {
+      throw new Error(`Missing or invalid field: ${field}`);
+    }
+  }
+
+  // Validate financialData
+  if (!body.financialData || typeof body.financialData !== 'object') {
+    throw new Error('Missing or invalid financialData');
+  }
+
+  const fd = body.financialData as Record<string, unknown>;
+  const requiredNumbers = ['monthlyRevenue', 'monthlyExpenses', 'cashBalance', 'payroll'];
+  for (const field of requiredNumbers) {
+    if (typeof fd[field] !== 'number' || isNaN(fd[field] as number)) {
+      throw new Error(`Missing or invalid financialData.${field}`);
+    }
+  }
+
+  // Validate KPI arrays
+  if (!Array.isArray(body.universalKPIs)) {
+    throw new Error('universalKPIs must be an array');
+  }
+  if (!Array.isArray(body.industryKPIs)) {
+    throw new Error('industryKPIs must be an array');
+  }
+
+  return {
+    companyName: String(body.companyName),
+    industry: String(body.industry),
+    businessModel: String(body.businessModel),
+    revenueRange: String(body.revenueRange),
+    employeeCount: String(body.employeeCount),
+    financialData: {
+      monthlyRevenue: Number(fd.monthlyRevenue),
+      monthlyExpenses: Number(fd.monthlyExpenses),
+      cashBalance: Number(fd.cashBalance),
+      payroll: Number(fd.payroll),
+    },
+    universalKPIs: body.universalKPIs as KPI[],
+    industryKPIs: body.industryKPIs as KPI[],
+  };
+}
+
 const SYSTEM_PROMPT = `You are an expert AI CFO assistant for small and medium businesses. Your role is to analyze financial KPIs and generate actionable executive recommendations.
 
 IMPORTANT RULES:
@@ -30,9 +111,6 @@ Each item must have these exact fields:
 
 Analyze the provided KPIs against industry benchmarks and identify the most impactful insights.`;
 
-// ... (rest of constants and helper functions omitted for brevity, keeping them as is in the file via not touching them)
-
-// ...
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
